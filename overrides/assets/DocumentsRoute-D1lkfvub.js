@@ -1105,8 +1105,6 @@ function DpDocumento({ doc }) {
   const tr = doc.transporte ?? {};
   const sec = title => ncEl(p, { sx: { fontSize: 12, fontWeight: 700, letterSpacing: `0.04em`, textTransform: `uppercase`, color: J.info, mb: 0.5 } }, title);
   const lin = (label, value) => ncEl(p, { key: label, sx: { fontSize: 13, lineHeight: `19px`, color: c[900], overflowWrap: `anywhere` } }, ncEl(`strong`, null, `${label}: `), value || `—`);
-  const fila = (...pares) => ncEl(p, { sx: { display: `flex`, flexWrap: `wrap`, columnGap: 3, rowGap: 0.5, fontSize: 13, lineHeight: `19px`, color: c[900] } },
-    pares.map(([label, value]) => ncEl(`span`, { key: label }, ncEl(`strong`, null, `${label}: `), value || `—`)));
   const th = (txt, right) => ncEl(`th`, { style: right ? { textAlign: `right`, paddingLeft: 12 } : undefined }, txt);
   const num2 = v => ({ textAlign: `right`, paddingLeft: 12, fontVariantNumeric: `tabular-nums`, whiteSpace: `nowrap`, ...v });
   return ncEl(p, { component: `article`, 'aria-label': t.label, 'data-testid': `dp-document`, sx: { p: { xs: 2, sm: 4 }, bgcolor: `common.white`, borderRadius: `12px`, border: `1px solid ${c[200]}`, display: `flex`, flexDirection: `column`, gap: 2 } },
@@ -1126,10 +1124,15 @@ function DpDocumento({ doc }) {
         lin(`Nombre o Razón Social`, doc.emisor?.nombre), lin(`RIF/CI`, doc.emisor?.rif), lin(`Domicilio Fiscal`, doc.emisor?.domicilio)),
       ncEl(p, null, sec(`Destinatario`),
         lin(`Nombre o Razón Social`, doc.destinatario?.nombre), lin(`RIF/CI`, doc.destinatario?.rif), lin(`Dirección de destino`, doc.direccionDestino))),
-    ncEl(p, { 'data-testid': `dp-datos-traslado`, sx: { display: `flex`, flexDirection: `column`, gap: 0.5 } },
-      fila([`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo ?? `—`}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`], [`Factura`, dpTextoFactura(doc)]),
-      fila(dpTipoVehiculo(tr) ? [`Vehículo`, dpTipoVehiculo(tr)] : [`Vehículo`, tr.vehiculo], [`Marca`, tr.marca], [`Modelo`, tr.modelo], [`Placa`, tr.placa], [`Nº de transporte`, tr.numeroTransporte]),
-      fila([`Conductor`, tr.conductorNombre], [`Identificación`, tr.conductorCedula], [`Tipo de licencia`, tr.licencia], [`Nro. de contacto`, tr.contacto])),
+    // Traslado, vehículo y conductor en su propio recuadro (igual que emisor y destinatario), antes del detalle de ítems.
+    ncEl(p, { 'data-testid': `dp-datos-traslado`, sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `1fr 1fr` }, gap: 2.5, p: 2, borderRadius: `12px`, border: `1px solid ${c[200]}` } },
+      ncEl(p, { sx: { gridColumn: { sm: `1 / -1` } } }, sec(`Traslado`),
+        lin(`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo ?? `—`}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`), lin(`Factura`, dpTextoFactura(doc))),
+      ncEl(p, null, sec(`Vehículo`),
+        dpTipoVehiculo(tr) ? lin(`Tipo`, dpTipoVehiculo(tr)) : lin(`Vehículo`, tr.vehiculo),
+        lin(`Marca`, tr.marca), lin(`Modelo`, tr.modelo), lin(`Placa`, tr.placa), lin(`Nº de transporte`, tr.numeroTransporte)),
+      ncEl(p, null, sec(`Conductor`),
+        lin(`Nombre`, tr.conductorNombre), lin(`Identificación`, tr.conductorCedula), lin(`Tipo de licencia`, tr.licencia), lin(`Nro. de contacto`, tr.contacto))),
     ncEl(p, null,
       ncEl(p, { sx: { overflowX: `auto` } },
         ncEl(p, { component: `table`, 'aria-label': `Ítems trasladados`, sx: { width: `100%`, borderCollapse: `collapse`, fontSize: 13, '& th': { fontSize: 13, fontWeight: 700, color: c[900], textAlign: `left`, pb: 0.75, borderBottom: `1px solid ${c[200]}` }, '& td': { py: 0.75, borderBottom: `1px solid ${c[100]}`, verticalAlign: `top` } } },
