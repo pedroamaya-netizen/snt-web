@@ -51,7 +51,11 @@ const decimales = v => { const s = String(v); const i = s.indexOf('.'); return i
 const vacio = v => v === undefined || v === null || String(v).trim() === '';
 const texto = v => (vacio(v) ? null : String(v).trim().replace(/\s+/g, ' '));
 // Como el core: la dirección, la unidad y la descripción no admiten saltos de línea ni tabuladores; el RIF, el formato de la lista de facturación.
-const textoMalo = v => /[\r\n\t]/.test(String(v ?? ''));
+const textoMalo = v => /[\u0000-\u001f\u007f-\u009f]/.test(String(v ?? ''));   // como Character.isISOControl: saltos de línea, tabuladores y demás caracteres de control
+const DPC_MAX_TEXTO = 250;
+const largoMalo = (v, max = DPC_MAX_TEXTO) => String(v ?? '').trim().length > max;
+// Como el core: la unidad se guarda sin espacios y en mayúsculas (« caja » → CAJA).
+const unidadDe = v => (vacio(v) ? v : String(v).replace(/\s+/g, '').toUpperCase());
 const RIF_RE = /^[VEJGPC]-?\d{6,9}-?\d$/;
 export const DPC_MAX_LINEAS = 500;
 const num = v => (v === null || v === undefined || v === '' ? null : Number(v));
@@ -198,9 +202,17 @@ function armar(store, ctx, body) {
   if (body.fechaTraslado && body.fechaTraslado < hoyCaracas(ctx.ahora)) throw regla('FECHA_TRASLADO_INVALIDA', 'La fecha del traslado no puede ser anterior a hoy.');
   if (!Array.isArray(body.lineas) || body.lineas.length === 0) throw regla('SIN_LINEAS', 'El despacho debe tener al menos una línea.');
   if (body.lineas.length > DPC_MAX_LINEAS) throw dpcFalla(400, 'Revise los campos indicados.', 'SOLICITUD_INVALIDA', { lineas: `hasta ${DPC_MAX_LINEAS} líneas` });
-  if (textoMalo(body.direccionDestino)) throw regla('DESPACHO_TEXTO_INVALIDO', 'La dirección de destino no admite saltos de línea ni tabuladores.');
+  const noAdmite = campo => regla('DESPACHO_TEXTO_INVALIDO', `El campo ${campo} no admite saltos de línea ni caracteres de control.`);
+  const muyLargo = (campo, max = DPC_MAX_TEXTO) => regla('DESPACHO_TEXTO_INVALIDO', `El campo ${campo} admite como máximo ${max} caracteres.`);
+  if (textoMalo(body.direccionDestino)) throw noAdmite('direccionDestino');
+  if (largoMalo(body.direccionDestino)) throw muyLargo('direccionDestino');
+  if (textoMalo(body.motivoDescripcion)) throw noAdmite('motivoDescripcion');
+  if (largoMalo(body.motivoDescripcion)) throw muyLargo('motivoDescripcion');
+  body = { ...body, lineas: body.lineas.map(l => ({ ...l, unidad: unidadDe(l?.unidad) })) };
   body.lineas.forEach((l, i) => {
-    if (textoMalo(l.unidad) || (!body.facturaId && textoMalo(l.descripcion))) throw regla('DESPACHO_TEXTO_INVALIDO', `La unidad y la descripción de la línea ${i + 1} no admiten saltos de línea ni tabuladores.`);
+    if (textoMalo(l.unidad)) throw noAdmite('lineas.unidad');
+    if (!body.facturaId && textoMalo(l.descripcion)) throw noAdmite('lineas.descripcion');
+    if (!body.facturaId && largoMalo(l.descripcion)) throw muyLargo('lineas.descripcion');
   });
 
   let fac = null, motivo = body.motivo ?? null, emisor, destinatario, conPrecios = false, lineas;

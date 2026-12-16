@@ -255,6 +255,9 @@ createServer(async (req, res) => {
   const prf = MOCK_BOOKS && req.method === 'POST' && url.pathname.match(/^\/api\/invoicing\/proformas\/(demo-prf-[^/]+)\/(simulacion-app|conversion)$/);
   if (prf) {
     const citado = mockDocs.getDocument(prf[1])?.solicitud;
+    // Antes de firmar: el despacho citado pudo anularse o facturarse mientras la proforma esperaba; se revisa otra vez (como el core) y no se gasta número.
+    const cita = citado && mockDispatch.problemaDeCita(citado, mockDocs.getDocument);
+    if (cita) { console.log(`[mock] POST ${url.pathname} -> ${cita.status} ${cita.json.codigo} (el despacho citado ya no sirve)`); return sendJson(res, cita.status, cita.json); }
     const f = mockDocs.convertProforma(prf[1], prf[2] === 'conversion' ? 'PIN' : 'BIOMETRIA_APP');
     // La factura emitida vincula el despacho que citaba, en la misma operación (como el core).
     if (f) mockDispatch.vincularAlEmitir(citado?.despachoReferido ?? citado?.guiaReferida, f);

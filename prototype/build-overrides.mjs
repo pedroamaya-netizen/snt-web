@@ -328,3 +328,12 @@ async function bcvBlock() {
   const CHUNK = 'useCatalog-C1RUnWeg.js';
   await emit(CHUNK, patch(CHUNK, await site(CHUNK), [['A:`31 %`,E:`E`}', 'A:`16 % + 15 %`,E:`E`}']]));
 }
+{
+  // Despliegue en Vercel (https): si config.js trae API_URL con «http://» (p. ej. http://mi-proyecto.vercel.app), el navegador bloquea
+  // la petición por contenido mixto y el inicio de sesión falla con «No se pudo iniciar sesión». Se sube a https salvo en localhost.
+  const CHUNK = 'useResource-Dqc0iPjj.js';
+  await emit(CHUNK, patch(CHUNK, await site(CHUNK), [
+    ['function Tp(e,t){return e?.API_URL?.trim()||t||``}',
+     'function Tp(e,t){let u=e?.API_URL?.trim()||t||``;return globalThis.location?.protocol===`https:`&&u.startsWith(`http://`)&&!u.includes(`localhost`)&&!u.includes(`127.0.0.1`)?`https://`+u.slice(7):u}'],
+  ]));
+}
