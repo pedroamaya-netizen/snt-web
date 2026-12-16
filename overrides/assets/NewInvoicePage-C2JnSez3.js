@@ -625,7 +625,8 @@ function InvBorrador({ draft, setDraft }) {
   const msg = window.__sntBorMsg, guardado = invBorLeer();
   const caja = (tono, hijos) => (0, J.jsx)(f, { 'data-testid': 'borrador-aviso', role: 'status', sx: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 2, p: '8px 14px', borderRadius: '12px', fontSize: 13, border: '1px solid ' + (tono === 'warning' ? '#F2C94C' : c[200]), bgcolor: tono === 'warning' ? '#FFF8E1' : c[50], color: s[900] }, children: hijos });
   const descartar = (0, J.jsx)(n, { size: 'small', variant: 'text', color: 'secondary', 'data-testid': 'borrador-descartar', onClick: () => window.__sntBorrador.borrar(), children: 'Descartar borrador' });
-  if (msg) return caja(msg.tipo, [(0, J.jsx)(f, { key: 't', sx: { flex: 1 }, children: msg.texto }), msg.tipo === 'success' && descartar]);
+  // El aviso flota junto a la barra inferior (donde está el botón): arriba de la página se perdía al estar desplazada.
+  if (msg) return (0, J.jsx)(f, { 'data-testid': 'borrador-aviso', role: 'status', 'aria-live': 'polite', sx: { position: 'fixed', left: '50%', bottom: 88, transform: 'translateX(-50%)', zIndex: 2000, maxWidth: 'min(92vw, 560px)', display: 'flex', alignItems: 'center', gap: 1.5, p: '10px 16px', borderRadius: '12px', fontSize: 14, color: s[900], boxShadow: '0 8px 24px rgba(0,0,0,.2)', bgcolor: msg.tipo === 'warning' ? '#FFF8E1' : '#E8F5EC', border: '1px solid ' + (msg.tipo === 'warning' ? '#F2C94C' : '#7BC48F') }, children: [(0, J.jsx)(f, { key: 't', children: msg.texto }), msg.tipo === 'success' && descartar] });
   if (guardado && invBorVacio(draft)) {
     return caja('info', [
       (0, J.jsxs)(f, { key: 't', sx: { flex: 1 }, children: ['Tienes un borrador guardado el ', (0, J.jsx)('strong', { children: invBorFecha(guardado.guardadoEn) })] }),
