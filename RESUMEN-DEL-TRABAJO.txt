@@ -215,3 +215,12 @@ ARCHIVOS NUEVOS O CAMBIADOS HOY
   Nueva factura: sin barra de ajustes ni tarjeta del logo; borrador solo desde el paso de items; "Otro item"; pago mixto con varias divisas (USD y EUR).
   Guia/orden: decimales en precio y pesos, Emisor | Receptor separados, "Nro. de contacto", documento con formato de factura y datos antes del detalle de items, sin aviso de demostracion.
   Miga de pan corregida para despacho y retenciones. Pendiente de respuesta: firma simulada del QR, sede vs domicilio fiscal, logo del render, lista de vehiculos.
+  Despues: traslado, vehiculo y conductor van en su propio recuadro (como Emisor/Destinatario). El PDF aun los imprime como bloques sucesivos.
+
+PENDIENTE (a 16/12/2026, tarde)
+  Sin hacer: retenciones (seleccion de varias facturas con casilla "todas", porcentaje desde el RIF del agente, notificacion al receptor), boton para simular el
+  escaneo del QR, datos centrados al pie de la guia, unificar "producto" en el catalogo, puntos 18, 19 y 20 de la manana.
+  Esperan respuesta: firma simulada del QR (reemplaza o no el escaneo), "sede" vs "domicilio fiscal", quien corrige el logo del render, lista oficial de tipos de vehiculo
+  y tabla de licencias, y que fallo con el libro de compraventa que Teo no pudo ver.
+  Sin verificar en Vercel: login desde Brave, aviso del borrador, y config.js con https (el codigo ya lo corrige, pero el config.js desplegado sigue con http).
+  El ZIP incluye solo los archivos del repositorio (sin transcripciones de reuniones ni la carpeta pruebas-contrato).
