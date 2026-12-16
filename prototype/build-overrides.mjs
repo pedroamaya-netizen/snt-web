@@ -278,6 +278,13 @@ async function bcvBlock() {
     // Ajustes rápidos (perfil, logo en el PDF, precios con IVA incluido) sobre los pasos Cliente e Ítems.
     ['py:3,flex:1},children:[A===0&&(0,J.jsxs)(m,{spacing:2.5,children:[l&&',
       'py:3,flex:1},children:[(0,J.jsx)(InvBannerDespacho,{}),!l&&(0,J.jsx)(InvBorrador,{draft:M,setDraft:N}),A<2&&(0,J.jsx)(InvAjustesRapidos,{draft:M,setDraft:N,paso:A,issuerRif:K.rif}),A===0&&(0,J.jsxs)(m,{spacing:2.5,children:[l&&'],
+    // Reunión 16/12 (tarde): sin barra de ajustes ni tarjeta del logo; «Otro ítem»; borrador solo desde el paso de ítems; pago mixto con varias divisas.
+    ['A<2&&(0,J.jsx)(InvAjustesRapidos,{draft:M,setDraft:N,paso:A,issuerRif:K.rif})', '(0,J.jsx)(InvAjustesRapidos,{issuerRif:K.rif})'],
+    ['(0,J.jsxs)(f,{sx:{display:`flex`,gap:1.5,alignItems:`center`},children:[(0,J.jsx)(l,{onClick:()=>o.current?.click(),', '(0,J.jsxs)(f,{sx:{display:`none`},children:[(0,J.jsx)(l,{onClick:()=>o.current?.click(),'],
+    ['addLabel:l=`Otro producto`', 'addLabel:l=`Otro ítem`'],
+    ['onSave:l?void 0:()=>invGuardarBorrador(M,A)', 'onSave:l||A===0?void 0:()=>invGuardarBorrador(M,A)'],
+    ['function St({payment:e,onChange:t,tasaBcv:n,total:r,showErrors:i}){', 'function St(invA){return(0,J.jsx)(InvPagoMixto,invA)}function invSt0({payment:e,onChange:t,tasaBcv:n,total:r,showErrors:i}){'],
+    ['onChange:e=>t({formaPago:e,medioPago:de[e][0],banco:``,montoDivisas:``})', 'onChange:e=>t({formaPago:e,medioPago:de[e][0],banco:``,montoDivisas:``,divisasLineas:void 0})'],
     // Precio unitario: con «IVA incluido» se escribe y se muestra el precio final; la base se despeja sola.
     ['label:`Precio unitario (${invEtq(invMon)})`,"aria-label":`Precio unitario del ítem ${o}${invDiv(invMon)?` en ${invMon}`:``}`,value:invDiv(invMon)?r.precioDivisa??``:r.precio,onChange:e=>t(r.key,invDiv(invMon)?window.__sntInv.precioDesdeDivisa(e,invMon):{precio:e}),',
       'label:`Precio unitario${window.__sntInv.ivaIncluido()?` con IVA`:``} (${invEtq(invMon)})`,"aria-label":`Precio unitario${window.__sntInv.ivaIncluido()?` con IVA`:``} del ítem ${o}${invDiv(invMon)?` en ${invMon}`:``}`,value:window.__sntInv.ivaIncluido()?window.__sntInv.brutoMostrar(r,invMon):invDiv(invMon)?r.precioDivisa??``:r.precio,onChange:e=>t(r.key,window.__sntInv.ivaIncluido()?window.__sntInv.precioBrutoPatch(r,e,invMon):invDiv(invMon)?window.__sntInv.precioDesdeDivisa(e,invMon):{precio:e}),'],
@@ -295,6 +302,9 @@ async function bcvBlock() {
     '{label:`Facturas recibidas`,path:`/invoicing/received`,permission:`VER_FACTURAS`},',
     '{label:`Documentos recibidos`,path:`/invoicing/received`,permission:`VER_FACTURAS`},{label:`Comprobantes de retención`,path:`/invoicing/received?retencion=lista`,permission:`VER_FACTURAS`},{label:`Órdenes y guías de despacho`,path:`/invoicing/issued?despacho=lista`,permission:`VER_FACTURAS`},',
   ],
+    // Miga de pan: las pantallas de despacho y de retenciones viven en la misma ruta que «Documentos emitidos/recibidos»; con su parámetro
+    // se busca la entrada de menú propia (Órdenes y guías de despacho, Comprobantes de retención).
+    ['X_[c.pathname]??Y_(c.pathname,', 'X_[c.pathname]??Y_(c.pathname+(c.pathname===`/invoicing/issued`&&/[?&]despacho=/.test(c.search)?`?despacho=lista`:c.pathname===`/invoicing/received`&&/[?&]retencion=/.test(c.search)?`?retencion=lista`:``),'],
     // Diagnóstico del inicio de sesión: si el backend responde sin mensaje, se muestra el estado HTTP (y el código) y se registra el error completo en la consola.
     ['function yg(e,t){if(e instanceof nt){let n=e.response?.data,r=n?.captchaRequired===!0||n?.code===`CAPTCHA_REQUIRED`;throw new gg(n?.message??t,n?.code,r)}throw e}',
      'function yg(e,t){console.error(`[login]`,e?.response?.status,e?.response?.data,e);if(e instanceof nt){let n=e.response?.data,r=n?.captchaRequired===!0||n?.code===`CAPTCHA_REQUIRED`;throw new gg(n?.message??t+(e.response?.status?` (HTTP ${e.response.status}${n?.code?`, ${n.code}`:``})`:``),n?.code,r)}throw new gg(t+` (sin respuesta del servidor: ${e?.name??``} ${e?.message??e})`,void 0,!1)}'],

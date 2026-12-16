@@ -983,6 +983,9 @@ const dpHora = iso => (iso ? new Date(iso).toLocaleTimeString(`es-VE`, { timeZon
 const dpFechaCorta = s => (s ? (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split(`-`).reverse().join(`/`) : dpFecha(s)) : `—`);
 const dpHoy = () => new Date().toLocaleDateString(`en-CA`, { timeZone: `America/Caracas` });
 const dpQty = q => (Number(q) || 0).toLocaleString(`es-VE`, { maximumFractionDigits: 3 });
+// Pesos: siempre con decimales (mínimo 2, hasta 3). dpDecStr = texto para un campo (sin separador de miles).
+const dpPeso = q => (Number(q) || 0).toLocaleString(`es-VE`, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const dpDecStr = (q, dec) => (Number(q) || 0).toLocaleString(`es-VE`, { minimumFractionDigits: dec ?? 2, maximumFractionDigits: dec ?? 3, useGrouping: false });
 const dpMonto = q => (Number(q) || 0).toLocaleString(`es-VE`, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dpPlaca = s => String(s ?? ``).toUpperCase().replace(/[\s-]/g, ``);
 const dpEnc = encodeURIComponent;
@@ -1094,14 +1097,19 @@ function DpInterruptor({ checked, onChange, label, hint, testid, disabled }) {
 // Columnas según el documento (precios solo si se incluyeron; peso solo si alguna línea lo tiene).
 const dpColumnas = doc => ({ precios: !!doc.conPrecios, peso: (doc.lineas ?? []).some(it => dpcPesoLinea(it) > 0) });
 
-// Vista del documento en pantalla (mismo contenido que el PDF).
+// Vista del documento en pantalla (mismo contenido que el PDF). Mismo formato que los demás documentos emitidos (factura, notas):
+// recuadro con emisor y destinatario, datos del traslado, vehículo y conductor, y SOLO DESPUÉS el detalle de los ítems.
 function DpDocumento({ doc }) {
   const t = DP_TIPOS[doc.tipo];
   const cols = dpColumnas(doc), tot = dpcTotales(doc);
-  const sec = title => ncEl(p, { sx: { fontSize: 11, fontWeight: 700, letterSpacing: `0.06em`, textTransform: `uppercase`, color: J.info, mb: 1 } }, title);
+  const tr = doc.transporte ?? {};
+  const sec = title => ncEl(p, { sx: { fontSize: 12, fontWeight: 700, letterSpacing: `0.04em`, textTransform: `uppercase`, color: J.info, mb: 0.5 } }, title);
+  const lin = (label, value) => ncEl(p, { key: label, sx: { fontSize: 13, lineHeight: `19px`, color: c[900], overflowWrap: `anywhere` } }, ncEl(`strong`, null, `${label}: `), value || `—`);
+  const fila = (...pares) => ncEl(p, { sx: { display: `flex`, flexWrap: `wrap`, columnGap: 3, rowGap: 0.5, fontSize: 13, lineHeight: `19px`, color: c[900] } },
+    pares.map(([label, value]) => ncEl(`span`, { key: label }, ncEl(`strong`, null, `${label}: `), value || `—`)));
   const th = (txt, right) => ncEl(`th`, { style: right ? { textAlign: `right`, paddingLeft: 12 } : undefined }, txt);
   const num2 = v => ({ textAlign: `right`, paddingLeft: 12, fontVariantNumeric: `tabular-nums`, whiteSpace: `nowrap`, ...v });
-  return ncEl(p, { component: `article`, 'aria-label': t.label, 'data-testid': `dp-document`, sx: { p: { xs: 2, sm: 4 }, bgcolor: `common.white`, borderRadius: `12px`, border: `1px solid ${c[200]}`, display: `flex`, flexDirection: `column`, gap: 2.5 } },
+  return ncEl(p, { component: `article`, 'aria-label': t.label, 'data-testid': `dp-document`, sx: { p: { xs: 2, sm: 4 }, bgcolor: `common.white`, borderRadius: `12px`, border: `1px solid ${c[200]}`, display: `flex`, flexDirection: `column`, gap: 2 } },
     ncEl(p, { sx: { display: `flex`, justifyContent: `space-between`, gap: 2, flexWrap: `wrap` } },
       ncEl(p, { component: `img`, src: Ot, alt: `SENIAT`, sx: { height: 36, objectFit: `contain` } }),
       ncEl(p, { sx: { textAlign: `right` } },
@@ -1113,28 +1121,24 @@ function DpDocumento({ doc }) {
         ncEl(p, { sx: { fontSize: 12, color: `text.secondary` } }, `Nº de control: `, ncEl(`strong`, null, doc.numeroControl ?? `se asigna al emitir`)),
         ncEl(p, { sx: { fontSize: 12, color: `text.secondary` } }, `Fecha de emisión: `, ncEl(`strong`, null, dpFecha(doc.fechaEmision))),
         ncEl(p, { sx: { fontSize: 12, color: `text.secondary` } }, `Hora de emisión: `, ncEl(`strong`, null, dpHoraLarga(doc.fechaEmision))))),
-    ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `1fr 1fr` }, gap: 2.5 } },
+    ncEl(p, { 'data-testid': `dp-recuadro-partes`, sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `1fr 1fr` }, gap: 2.5, p: 2, borderRadius: `12px`, border: `1px solid ${c[200]}` } },
       ncEl(p, null, sec(`Emisor`),
-        ncEl(DpDato, { label: `Nombre o razón social`, value: doc.emisor?.nombre }),
-        ncEl(DpDato, { label: `RIF`, value: doc.emisor?.rif }),
-        ncEl(DpDato, { label: `Domicilio fiscal`, value: doc.emisor?.domicilio })),
+        lin(`Nombre o Razón Social`, doc.emisor?.nombre), lin(`RIF/CI`, doc.emisor?.rif), lin(`Domicilio Fiscal`, doc.emisor?.domicilio)),
       ncEl(p, null, sec(`Destinatario`),
-        ncEl(DpDato, { label: `Nombre o razón social`, value: doc.destinatario?.nombre }),
-        ncEl(DpDato, { label: `RIF`, value: doc.destinatario?.rif }),
-        ncEl(DpDato, { label: `Dirección de destino`, value: doc.direccionDestino }))),
-    ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `1fr 1fr` }, gap: 2 } },
-      ncEl(DpDato, { label: `Motivo del traslado`, value: `${DP_MOTIVO[doc.motivo] ?? doc.motivo ?? `—`}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}` }),
-      ncEl(DpDato, { label: `Factura`, value: dpTextoFactura(doc) })),
-    ncEl(p, null, sec(`Ítems trasladados`),
+        lin(`Nombre o Razón Social`, doc.destinatario?.nombre), lin(`RIF/CI`, doc.destinatario?.rif), lin(`Dirección de destino`, doc.direccionDestino))),
+    ncEl(p, { 'data-testid': `dp-datos-traslado`, sx: { display: `flex`, flexDirection: `column`, gap: 0.5 } },
+      fila([`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo ?? `—`}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`], [`Factura`, dpTextoFactura(doc)]),
+      fila(dpTipoVehiculo(tr) ? [`Vehículo`, dpTipoVehiculo(tr)] : [`Vehículo`, tr.vehiculo], [`Marca`, tr.marca], [`Modelo`, tr.modelo], [`Placa`, tr.placa], [`Nº de transporte`, tr.numeroTransporte]),
+      fila([`Conductor`, tr.conductorNombre], [`Identificación`, tr.conductorCedula], [`Tipo de licencia`, tr.licencia], [`Nro. de contacto`, tr.contacto])),
+    ncEl(p, null,
       ncEl(p, { sx: { overflowX: `auto` } },
-        ncEl(p, { component: `table`, sx: { width: `100%`, borderCollapse: `collapse`, fontSize: 13, '& th': { fontSize: 10, fontWeight: 700, color: `text.secondary`, textTransform: `uppercase`, textAlign: `left`, pb: 0.75, borderBottom: `1px solid ${c[200]}` }, '& td': { py: 0.75, borderBottom: `1px solid ${c[100]}`, verticalAlign: `top` } } },
-          ncEl(`thead`, null, ncEl(`tr`, null, th(`Línea`), th(`Descripción`), th(`Unidad`), th(`Cantidad`, true), cols.peso && th(`Peso (kg)`, true), cols.precios && th(`Precio unit. (Bs.)`, true), cols.precios && th(`Subtotal ref. (Bs.)`, true))),
+        ncEl(p, { component: `table`, 'aria-label': `Ítems trasladados`, sx: { width: `100%`, borderCollapse: `collapse`, fontSize: 13, '& th': { fontSize: 13, fontWeight: 700, color: c[900], textAlign: `left`, pb: 0.75, borderBottom: `1px solid ${c[200]}` }, '& td': { py: 0.75, borderBottom: `1px solid ${c[100]}`, verticalAlign: `top` } } },
+          ncEl(`thead`, null, ncEl(`tr`, null, th(`Cant.`), th(`Concepto / Descripción`), th(`Unidad`), cols.peso && th(`Peso (kg)`, true), cols.precios && th(`Precio unit. (Bs.)`, true), cols.precios && th(`Subtotal ref. (Bs.)`, true))),
           ncEl(`tbody`, null, (doc.lineas ?? []).map((it, i) => ncEl(`tr`, { key: i },
-            ncEl(`td`, { style: { whiteSpace: `nowrap`, paddingRight: 12 } }, it.linea ?? i + 1),
+            ncEl(`td`, { style: { whiteSpace: `nowrap`, paddingRight: 12, fontWeight: 700, fontVariantNumeric: `tabular-nums` } }, dpQty(it.cantidad)),
             ncEl(`td`, null, it.descripcion),
-            ncEl(`td`, { style: { paddingLeft: 0 } }, it.unidad),
-            ncEl(`td`, { style: num2({ fontWeight: 700 }) }, dpQty(it.cantidad)),
-            cols.peso && ncEl(`td`, { style: num2() }, dpcPesoLinea(it) ? dpQty(dpcPesoLinea(it)) : `—`),
+            ncEl(`td`, { style: { paddingRight: 12 } }, it.unidad),
+            cols.peso && ncEl(`td`, { style: num2() }, dpcPesoLinea(it) ? dpPeso(dpcPesoLinea(it)) : `—`),
             cols.precios && ncEl(`td`, { style: num2() }, it.precioUnitario ? dpMonto(it.precioUnitario) : `—`),
             cols.precios && ncEl(`td`, { style: num2() }, it.precioUnitario ? dpMonto(dpcSubtotal(it)) : `—`)))))),
       doc.conPrecios
@@ -1142,19 +1146,6 @@ function DpDocumento({ doc }) {
           ncEl(p, { sx: { fontSize: 13, color: c[900] } }, `Total referencial: `, ncEl(`strong`, null, `Bs. ${dpMonto(tot.total)}`)),
           ncEl(p, { sx: { fontSize: 11, fontWeight: 700, color: c[900] } }, DP_LEYENDA_PRECIOS))
         : ncEl(p, { sx: { mt: 0.75, fontSize: 11, color: `text.secondary` } }, `Documento sin precios ni IVA: solo ampara el traslado de los ítems.`)),
-    ncEl(p, null, sec(`Vehículo`),
-      ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr 1fr`, sm: `repeat(4, 1fr)` }, gap: 2 } },
-        dpTipoVehiculo(doc.transporte) ? ncEl(DpDato, { label: `Tipo`, value: dpTipoVehiculo(doc.transporte) }) : ncEl(DpDato, { label: `Vehículo`, value: doc.transporte?.vehiculo }),
-        ncEl(DpDato, { label: `Marca`, value: doc.transporte?.marca }),
-        ncEl(DpDato, { label: `Modelo`, value: doc.transporte?.modelo }),
-        ncEl(DpDato, { label: `Placa`, value: doc.transporte?.placa }),
-        ncEl(DpDato, { label: `Número de transporte`, value: doc.transporte?.numeroTransporte }))),
-    ncEl(p, null, sec(`Conductor`),
-      ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr 1fr`, sm: `repeat(4, 1fr)` }, gap: 2 } },
-        ncEl(DpDato, { label: `Nombre`, value: doc.transporte?.conductorNombre }),
-        ncEl(DpDato, { label: `Identificación`, value: doc.transporte?.conductorCedula }),
-        ncEl(DpDato, { label: `Tipo de licencia`, value: doc.transporte?.licencia }),
-        ncEl(DpDato, { label: `Contacto`, value: doc.transporte?.contacto }))),
     ncEl(p, { sx: { fontSize: 11, lineHeight: `17px`, color: `text.secondary`, borderTop: `1px solid ${c[200]}`, pt: 1.5 } },
       DP_PIE.map((x, i) => ncEl(p, { key: `pie` + i, sx: { fontWeight: i === 0 ? 700 : 400, color: i === 0 ? c[900] : `text.secondary` } }, x)),
       ncEl(p, { sx: { fontWeight: 700, color: c[900] } }, doc.firma ? `DOCUMENTO EMITIDO ELECTRÓNICAMENTE · NO REQUIERE SELLO HÚMEDO` : `Documento sin emitir (vista previa)`),
@@ -1204,18 +1195,22 @@ async function dpPdf(doc) {
   const y1 = block(`EMISOR`, [[`Nombre o razón social`, doc.emisor?.nombre], [`RIF`, doc.emisor?.rif], [`Domicilio fiscal`, doc.emisor?.domicilio]], L, half, y);
   const y2 = block(`DESTINATARIO`, [[`Nombre o razón social`, doc.destinatario?.nombre], [`RIF`, doc.destinatario?.rif], [`Dirección de destino`, doc.direccionDestino]], L + half + 12, half, y);
   y = Math.max(y1, y2) + 12;
-  y = block(`TRASLADO`, [[`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`], [`Factura`, dpTextoFactura(doc)]], L, CW, y) + 12;
-  // Tabla de bienes. Sin precios: Línea, Descripción, Unidad y Cantidad (más el peso si alguna línea lo trae).
+  const tv = doc.transporte ?? {};
+  // Reunión 16/12 (tarde): toda la información (traslado, vehículo y conductor) va antes del detalle de los ítems.
+  y = block(`TRASLADO`, [[`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`], [`Factura`, dpTextoFactura(doc)]], L, CW, y) + 8;
+  y = block(`VEHÍCULO`, [dpTipoVehiculo(tv) ? [`Tipo`, dpTipoVehiculo(tv)] : [`Vehículo`, tv.vehiculo], [`Marca`, tv.marca], [`Modelo`, tv.modelo], [`Placa`, tv.placa], [`Número de transporte`, tv.numeroTransporte]], L, CW, y) + 8;
+  y = block(`CONDUCTOR`, [[`Nombre`, tv.conductorNombre], [`Identificación`, tv.conductorCedula], [`Tipo de licencia`, tv.licencia], [`Nro. de contacto`, tv.contacto]], L, CW, y) + 12;
+  // Tabla de bienes: Cant., Concepto / Descripción, Unidad (más el peso y los precios si los hay).
   pdf.setFillColor(...$.shade); pdf.rect(L, y - 9, CW, 13, `F`);
   pdf.setFont(`helvetica`, `bold`); pdf.setFontSize(7.5); pdf.setTextColor(...$.brand); pdf.text(`ÍTEMS TRASLADADOS`, L + 4, y);
   y += 14; pdf.setFontSize(7); pdf.setTextColor(...$.ink);
   let x = R; const col = {};
   if (cols.precios) { col.sub = x; x -= 72; col.pre = x; x -= 72; }
   if (cols.peso) { col.peso = x; x -= 56; }
-  col.cant = x; const cU = x - 92, cI = L, cD = L + 34, wD = cU - 6 - cD;
+  const cU = x - 64, cC = L, cD = L + 46, wD = cU - 6 - cD;
   const head = () => {
     pdf.setFont(`helvetica`, `bold`);
-    pdf.text(`Línea`, cI, y); pdf.text(`Descripción`, cD, y); pdf.text(`Unidad`, cU, y); pdf.text(`Cantidad`, col.cant, y, { align: `right` });
+    pdf.text(`Cant.`, cC, y); pdf.text(`Concepto / Descripción`, cD, y); pdf.text(`Unidad`, cU, y);
     if (cols.peso) pdf.text(`Peso (kg)`, col.peso, y, { align: `right` });
     if (cols.precios) { pdf.text(`Precio unit. (Bs.)`, col.pre, y, { align: `right` }); pdf.text(`Subtotal ref. (Bs.)`, col.sub, y, { align: `right` }); }
     y += 4; pdf.setDrawColor(...$.rule); pdf.setLineWidth(0.5); pdf.line(L, y, R, y); y += 10;
@@ -1226,11 +1221,10 @@ async function dpPdf(doc) {
     const lines = pdf.splitTextToSize(String(it.descripcion), wD);
     const h = Math.max(1, lines.length) * 9 + 3;
     if (y + h > 792 - 130) { pdf.addPage(); y = Q.top + 8; head(); pdf.setFont(`helvetica`, `normal`); }
-    pdf.text(String(it.linea ?? ``), cI, y);
+    pdf.setFont(`helvetica`, `bold`); pdf.text(dpQty(it.cantidad), cC, y); pdf.setFont(`helvetica`, `normal`);
     lines.forEach((ln, i) => pdf.text(ln, cD, y + i * 9));
     pdf.text(String(it.unidad), cU, y);
-    pdf.setFont(`helvetica`, `bold`); pdf.text(dpQty(it.cantidad), col.cant, y, { align: `right` }); pdf.setFont(`helvetica`, `normal`);
-    if (cols.peso) pdf.text(dpcPesoLinea(it) ? dpQty(dpcPesoLinea(it)) : `—`, col.peso, y, { align: `right` });
+    if (cols.peso) pdf.text(dpcPesoLinea(it) ? dpPeso(dpcPesoLinea(it)) : `—`, col.peso, y, { align: `right` });
     if (cols.precios) { pdf.text(it.precioUnitario ? dpMonto(it.precioUnitario) : `—`, col.pre, y, { align: `right` }); pdf.text(it.precioUnitario ? dpMonto(dpcSubtotal(it)) : `—`, col.sub, y, { align: `right` }); }
     y += h;
   }
@@ -1240,10 +1234,7 @@ async function dpPdf(doc) {
     pdf.setFont(`helvetica`, `bold`); pdf.setFontSize(8); pdf.text(`Total referencial: Bs. ${dpMonto(tot.total)}`, R, y, { align: `right` }); y += 10;
     pdf.setFontSize(7); pdf.text(DP_LEYENDA_PRECIOS, R, y, { align: `right` }); y += 14;
   } else y += 4;
-  const tv = doc.transporte ?? {};
-  if (y > 792 - 215) { pdf.addPage(); y = Q.top + 8; }   // vehículo + conductor + pie necesitan sitio
-  y = block(`VEHÍCULO`, [dpTipoVehiculo(tv) ? [`Tipo`, dpTipoVehiculo(tv)] : [`Vehículo`, tv.vehiculo], [`Marca`, tv.marca], [`Modelo`, tv.modelo], [`Placa`, tv.placa], [`Número de transporte`, tv.numeroTransporte]], L, CW, y) + 8;
-  y = block(`CONDUCTOR`, [[`Nombre`, tv.conductorNombre], [`Identificación`, tv.conductorCedula], [`Tipo de licencia`, tv.licencia], [`Contacto`, tv.contacto]], L, CW, y) + 14;
+  if (y > 792 - 120) { pdf.addPage(); y = Q.top + 8; }   // el pie necesita sitio
   pdf.setFont(`helvetica`, `bold`); pdf.setFontSize(7.5); pdf.setTextColor(...$.ink);
   pdf.text(`DOCUMENTO EMITIDO ELECTRÓNICAMENTE · NO REQUIERE SELLO HÚMEDO`, L, y); y += 10;
   pdf.setFont(`helvetica`, `normal`); pdf.setFontSize(6.8); pdf.setTextColor(...$.secondary);
@@ -1317,8 +1308,8 @@ function dpFilaCambia(f, campo, valor) {
   const x = { ...f, [campo]: valor };
   if (campo === `pesoT`) { x.pesoManual = valor !== ``; if (x.pesoManual) x.pesoU = ``; }
   else if (campo === `pesoU`) x.pesoManual = false;
-  else if (campo === `unidad` && !dpOk(x.pesoU) && DP_PESO_BASE[valor] && !x.pesoManual) x.pesoU = String(DP_PESO_BASE[valor]);
-  if (campo !== `pesoT` && !x.pesoManual) { const u = dpOk(x.pesoU), q = dpOk(x.cant); x.pesoT = u && q ? dpNumStr(u * q) : ``; }
+  else if (campo === `unidad` && !dpOk(x.pesoU) && DP_PESO_BASE[valor] && !x.pesoManual) x.pesoU = dpDecStr(DP_PESO_BASE[valor]);
+  if (campo !== `pesoT` && !x.pesoManual) { const u = dpOk(x.pesoU), q = dpOk(x.cant); x.pesoT = u && q ? dpDecStr(u * q) : ``; }
   return x;
 }
 // Campos de una fila: cantidad, unidad, (precio), peso unitario y peso total.
@@ -1326,15 +1317,17 @@ function DpCamposMedida({ fila, cambiar, modoPrecio, precioFijo, errCant, helper
   const solo = v => v.replace(/[^\d.,]/g, ``);
   const campo = (label, value, onChange, extra = {}) => ncEl(y, { size: `small`, label, value, onChange: ev => onChange(solo(ev.target.value)), slotProps: { htmlInput: { inputMode: `decimal`, 'aria-label': `${label}${etiqueta ? ` de ${etiqueta}` : ``}` } }, ...extra });
   const pesoReq = dpcPesoRequerido(fila.unidad);
+  // Al salir del campo se completan los decimales (precio: 2; pesos: 2 a 3). Un peso total escrito a mano sigue siendo «medido».
+  const completar = (k, v, dec) => { const num = ncParse(v); if (!(num > 0)) return; const nuevo = dpDecStr(num, dec); if (nuevo !== v) cambiar(k, nuevo); };
   return ncEl(p, { sx: { display: `flex`, gap: 1.5, flexWrap: `wrap`, alignItems: `flex-start` } },
     campo(`Cantidad`, fila.cant, v => cambiar(`cant`, v), { error: !!errCant, helperText: errCant ?? helperCant, sx: { width: 150 } }),
     ncEl(y, { select: true, size: `small`, label: `Unidad de medida`, value: fila.unidad, onChange: ev => cambiar(`unidad`, ev.target.value), sx: { width: 190 } },
       Object.keys(DP_UNIDAD_ETQ).map(u => ncEl(E, { key: u, value: u }, `${u} · ${DP_UNIDAD_ETQ[u]}`))),
     modoPrecio === `copiado`
       ? ncEl(y, { size: `small`, label: `Precio unitario (Bs.)`, value: precioFijo != null ? dpMonto(precioFijo) : ``, disabled: true, helperText: `Copiado de la factura, sin IVA`, sx: { width: 180 } })
-      : modoPrecio !== `ninguno` && campo(`Precio unitario (Bs.)`, fila.precio, v => cambiar(`precio`, v), { error: !!errPrecio, helperText: errPrecio ?? `Referencial, sin IVA`, sx: { width: 180 } }),
-    campo(`Peso unitario (kg)`, fila.pesoU, v => cambiar(`pesoU`, v), { error: !!errPeso, helperText: errPeso ?? (pesoReq ? `Obligatorio: ${fila.unidad} no es de medida` : `Opcional`), sx: { width: 170 } }),
-    campo(`Peso total (kg)`, fila.pesoT, v => cambiar(`pesoT`, v), { helperText: fila.pesoManual ? `Medido: no se recalcula` : `Cantidad × peso unitario`, sx: { width: 170 } }));
+      : modoPrecio !== `ninguno` && campo(`Precio unitario (Bs.)`, fila.precio, v => cambiar(`precio`, v), { onBlur: () => completar(`precio`, fila.precio, 2), error: !!errPrecio, helperText: errPrecio ?? `Referencial, sin IVA`, sx: { width: 180 } }),
+    campo(`Peso unitario (kg)`, fila.pesoU, v => cambiar(`pesoU`, v), { onBlur: () => completar(`pesoU`, fila.pesoU, undefined), error: !!errPeso, helperText: errPeso ?? (pesoReq ? `Obligatorio: ${fila.unidad} no es de medida` : `Opcional`), sx: { width: 170 } }),
+    campo(`Peso total (kg)`, fila.pesoT, v => cambiar(`pesoT`, v), { onBlur: () => completar(`pesoT`, fila.pesoT, undefined), helperText: fila.pesoManual ? `Medido: no se recalcula` : `Cantidad × peso unitario`, sx: { width: 170 } }));
 }
 
 function DpNueva({ tipo: tipoInicial, facturaId }) {
@@ -1394,7 +1387,7 @@ function DpNueva({ tipo: tipoInicial, facturaId }) {
   const recordarPeso = ix => setLibres(ls => ls.map((x, j) => {
     if (j !== ix || x.pesoManual || dpOk(x.pesoU)) return x;
     const m = dpPesosMem()[dpClaveDesc(x.descripcion)];
-    return m > 0 ? dpFilaCambia(x, `pesoU`, dpNumStr(m)) : x;
+    return m > 0 ? dpFilaCambia(x, `pesoU`, dpDecStr(m)) : x;
   }));
   const todoPendiente = () => setEntregas(() => Object.fromEntries((factura?.items ?? []).filter(it => (pend.get(it.linea)?.pendiente ?? 0) > 0).map(it => [it.linea, dpFilaCambia(dpFilaVacia(), `cant`, dpNumStr(pend.get(it.linea).pendiente))])));
 
@@ -1548,14 +1541,24 @@ function DpNueva({ tipo: tipoInicial, facturaId }) {
                 errPrecio: err(`p${ix}`), errPeso: err(`wf${ix}`) }))),
             !conFac && ncEl(n, { variant: `text`, color: `secondary`, sx: { alignSelf: `flex-start` }, onClick: () => setLibres(ls => [...ls, dpFilaVacia()]) }, `+ Agregar ítem`),
             showErrors && errs.items && ncEl(p, { role: `alert`, sx: { fontSize: 13, color: J.danger } }, errs.items))),
-        ncEl(xn, { title: conFac ? `Destino` : `Destinatario y destino`, subtitle: `A quién y adónde va la mercancía.` },
-          ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `360px 1fr` }, gap: 1.5 } },
-            !conFac && ncEl(p, { sx: { display: `flex`, gap: 1, alignItems: `flex-start` } },
-              ncEl(p, { sx: { flex: 1, minWidth: 0 } }, ncEl(RifCampo, { label: `RIF o cédula del destinatario`, value: dest.rif, onChange: v => { setDest(d => ({ ...d, rif: v })); setConsulta(x => ({ ...x, dest: undefined })); }, error: !!err(`rif`), helperText: err(`rif`) ?? consulta.dest?.msg ?? ayudaDest ?? undefined, required: motivo !== `TRASLADO_ALMACENES` })),
-              ncEl(n, { variant: `outlined`, color: `secondary`, size: `small`, 'data-testid': `dp-consultar-destinatario`, disabled: !consultable(dest.rif) || consulta.dest?.busy, onClick: () => consultar(`dest`, dest.rif, r => { setDest(d => ({ ...d, nombre: (r.nombre ?? ``).slice(0, 150) })); if (r.domicilio && !direccion) setDireccion(r.domicilio.slice(0, 250)); }), sx: { height: 44, minWidth: 104, mt: 0, flexShrink: 0 } }, consulta.dest?.busy ? `Consultando…` : `Consultar`)),
-            !conFac && field(`Nombre o razón social`, dest.nombre, v => setDest(d => ({ ...d, nombre: v.slice(0, 150) })), `nombre`, { required: motivo !== `TRASLADO_ALMACENES` }),
-            ncEl(p, { sx: { gridColumn: `1 / -1` } }, field(`Dirección de destino`, direccion, v => setDireccion(v.slice(0, 250)), `direccion`)),
-            !conFac && ncEl(p, { sx: { gridColumn: `1 / -1` } }, field(`Tu domicilio fiscal (emisor)`, domicilio, v => setDomicilio(v.slice(0, 250)), `domicilio`, { helperText: `Sale del perfil de tu RIF; corrígelo ahí si está desactualizado.` })))),
+        // Emisor y Receptor separados (uno al lado del otro en escritorio, con una flecha entre ambos).
+        ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, md: `1fr auto 1fr` }, gap: { xs: 2.5, md: 1.5 }, alignItems: `stretch` }, 'data-testid': `dp-emisor-receptor` },
+          ncEl(xn, { title: `Emisor`, subtitle: `Quien despacha la mercancía.` },
+            ncEl(g, { spacing: 1.5 },
+              ncEl(DpDato, { label: `Nombre o razón social`, value: conFac && factura ? factura.emisor?.nombre : dpCuenta.nombre }),
+              ncEl(DpDato, { label: `RIF`, value: conFac && factura ? factura.emisor?.rif : dpCuenta.rif }),
+              conFac ? ncEl(DpDato, { label: `Domicilio fiscal`, value: factura?.emisor?.domicilio })
+                : field(`Domicilio fiscal`, domicilio, v => setDomicilio(v.slice(0, 250)), `domicilio`, { helperText: `Sale del perfil de tu RIF; corrígelo ahí si está desactualizado.` }))),
+          ncEl(p, { 'aria-hidden': `true`, 'data-testid': `dp-flecha`, sx: { display: { xs: `none`, md: `flex` }, alignItems: `center`, justifyContent: `center`, fontSize: 28, color: c[600] } }, `→`),
+          ncEl(xn, { title: `Receptor`, subtitle: `A quién y adónde va la mercancía.` },
+            ncEl(g, { spacing: 1.5 },
+              conFac && factura && ncEl(DpDato, { label: `Nombre o razón social`, value: factura.receptor?.nombre }),
+              conFac && factura && ncEl(DpDato, { label: `RIF`, value: factura.receptor?.rif }),
+              !conFac && ncEl(p, { sx: { display: `flex`, gap: 1, alignItems: `flex-start`, flexWrap: `wrap` } },
+                ncEl(p, { sx: { flex: `1 1 260px`, minWidth: 0 } }, ncEl(RifCampo, { label: `RIF o cédula del destinatario`, value: dest.rif, onChange: v => { setDest(d => ({ ...d, rif: v })); setConsulta(x => ({ ...x, dest: undefined })); }, error: !!err(`rif`), helperText: err(`rif`) ?? consulta.dest?.msg ?? ayudaDest ?? undefined, required: motivo !== `TRASLADO_ALMACENES` })),
+                ncEl(n, { variant: `outlined`, color: `secondary`, size: `small`, 'data-testid': `dp-consultar-destinatario`, disabled: !consultable(dest.rif) || consulta.dest?.busy, onClick: () => consultar(`dest`, dest.rif, r => { setDest(d => ({ ...d, nombre: (r.nombre ?? ``).slice(0, 150) })); if (r.domicilio && !direccion) setDireccion(r.domicilio.slice(0, 250)); }), sx: { height: 44, minWidth: 104, mt: 0, flexShrink: 0 } }, consulta.dest?.busy ? `Consultando…` : `Consultar`)),
+              !conFac && field(`Nombre o razón social`, dest.nombre, v => setDest(d => ({ ...d, nombre: v.slice(0, 150) })), `nombre`, { required: motivo !== `TRASLADO_ALMACENES` }),
+              field(`Dirección de destino`, direccion, v => setDireccion(v.slice(0, 250)), `direccion`)))),
         ncEl(xn, { title: `Vehículo y conductor`, subtitle: `El vehículo que traslada la mercancía y quien lo conduce.` },
           ncEl(g, { spacing: 1.5 },
             ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `1fr 1fr 1fr` }, gap: 1.5 } },
@@ -1573,7 +1576,7 @@ function DpNueva({ tipo: tipoInicial, facturaId }) {
             ),
             ncEl(p, { sx: { display: `grid`, gridTemplateColumns: { xs: `1fr`, sm: `2fr 1fr` }, gap: 1.5 } },
               field(`Nombre del conductor`, trans.conductorNombre, v => setTrans(x => ({ ...x, conductorNombre: v.slice(0, 150) })), `conductorNombre`),
-              field(`Contacto (opcional)`, trans.contacto, v => setTrans(x => ({ ...x, contacto: v.replace(/[^\d]/g, ``).slice(0, 15) })), `contacto`, { required: false, inputProps: { inputMode: `numeric` } }))),
+              field(`Nro. de contacto (opcional)`, trans.contacto, v => setTrans(x => ({ ...x, contacto: v.replace(/[^\d]/g, ``).slice(0, 15) })), `contacto`, { required: false, inputProps: { inputMode: `numeric` } }))),
           ncEl(p, { sx: { mt: 1.5, fontSize: 13, color: `text.secondary` }, 'data-testid': `dp-totales` },
             `Total ítems / unidades: `, ncEl(`strong`, null, dpQty(tt.unidades)),
             conPrecios && tt.total ? ` · Total referencial: Bs. ${dpMonto(tt.total)}` : ``))),
@@ -1664,7 +1667,6 @@ function DpVer({ id }) {
         ncEl(n, { variant: `outlined`, color: `secondary`, startIcon: ncEl(cn, {}), loading: pdfBusy === `pdf`, disabled: !!pdfBusy, onClick: descargarPdf }, `Descargar PDF`),
         ncEl(n, { variant: `outlined`, color: `secondary`, loading: pdfBusy === `xml`, disabled: !!pdfBusy, onClick: descargarXml }, `Descargar XML`))),
     ncEl(g, { spacing: 2.5, sx: { maxWidth: o.wide, mx: `auto`, px: { xs: 2, sm: 4 }, py: 3 } },
-      doc.data.demo && ncEl(t, { severity: `info`, variant: `outlined` }, `Documento de demostración: no tiene validez fiscal.`),
       accionError && ncEl(t, { severity: `error`, onClose: () => setAccionError(null) }, accionError),
 
       pend?.accion === `entrega` && ncEl(t, { severity: `info`, 'data-testid': `dp-entregando` }, `Marcada como entregada · se guarda en ${seg} s. Puedes deshacerla hasta entonces.`),

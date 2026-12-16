@@ -105,55 +105,65 @@ function InvInterruptor({ checked, onChange, label, hint, disabled, testid }) {
   });
 }
 
-// Barra sobre los pasos Cliente e Ítems: perfil de facturación, logo en el PDF, precios con IVA incluido y ejemplo.
-function InvAjustesRapidos({ draft, setDraft, paso, issuerRif }) {
+// Reunión 16/12 (tarde): la barra de ajustes rápidos (logo en el PDF, precios con IVA incluido) y la tarjeta del logo se quitaron de la pantalla.
+// El componente queda solo para cargar el perfil del emisor y dejar apagados esos dos ajustes (los precios se escriben siempre sin IVA).
+function InvAjustesRapidos({ issuerRif }) {
   const inv = window.__sntInv;
-  const [, bump] = (0, q.useState)(0);
-  const hidratado = (0, q.useRef)(false);
   (0, q.useEffect)(() => {
     inv?.usarRif(issuerRif);
-    const h = () => bump(x => x + 1);
-    window.addEventListener('snt-prefs', h);
-    window.addEventListener('snt-emisor-tipo', h);
-    // El logo guardado del perfil vuelve a la factura nueva.
-    const guardado = inv?.logo();
-    if (guardado) setDraft(t => (t.logo ? t : { ...t, logo: guardado }));
-    return () => { window.removeEventListener('snt-prefs', h); window.removeEventListener('snt-emisor-tipo', h); };
+    const pr = inv?.prefs();
+    if (pr && (pr.ivaIncluido || pr.mostrarLogo)) inv.setPrefs({ ivaIncluido: false, mostrarLogo: false });
   }, [issuerRif]);
-  // Lo que se sube (o se quita) en la tarjeta del logo se recuerda en el perfil activo.
-  (0, q.useEffect)(() => {
-    if (!hidratado.current) { hidratado.current = true; if (!draft.logo) return; }
-    if ((draft.logo ?? null) !== (inv?.logo() ?? null)) inv?.guardarLogo(draft.logo ?? null);
-  }, [draft.logo]);
-  if (!inv) return null;
-  const pr = inv.prefs(), perfil = inv.perfilActivo(), hayLogo = !!(draft.logo || inv.logo());
-  const vacia = draft.items.every(i => !i.descripcion.trim() && !String(i.precio).trim());
-  const cambiarIva = v => {
-    inv.setPrefs({ ivaIncluido: v });
-    setDraft(t => ({ ...t, items: t.items.map(({ precioBruto: _b, ...r }) => r) }));
+  return null;
+}
+
+/* ---------- Pago mixto con varias divisas ---------- */
+// «¿Cuánto paga en divisas?»: una fila por divisa (USD, EUR), cada una con su monto. La factura sigue llevando UN monto en USD
+// (montoDivisas = suma de todas las filas convertida a USD con las tasas BCV), así el resto del flujo no cambia.
+const INV_DIVISAS_PAGO = ['USD', 'EUR'];
+const invNumDiv = s => { const v = Number(String(s ?? '').trim().replace(',', '.')); return Number.isFinite(v) && v > 0 ? v : 0; };
+const invTasaDiv = (code, tasaUsd) => {
+  if (code === 'USD' && tasaUsd > 0) return tasaUsd;
+  try { return Number(window.__sntInv.tasa(code)) / 10000; } catch { return 0; }
+};
+function InvPagoMixto({ payment: e, onChange: t, tasaBcv: tasa, total: r, showErrors: i }) {
+  const tasaUsd = Number(tasa) > 0 ? Number(tasa) : 0;
+  const filas = e.divisasLineas?.length ? e.divisasLineas : [{ moneda: 'USD', monto: e.montoDivisas ?? '' }];
+  const bsTotal = filas.reduce((a, fl) => a + invNumDiv(fl.monto) * invTasaDiv(fl.moneda, tasaUsd), 0);
+  const guardar = nuevas => {
+    const solo = nuevas.length === 1 && nuevas[0].moneda === 'USD';
+    const bs = nuevas.reduce((a, fl) => a + invNumDiv(fl.monto) * invTasaDiv(fl.moneda, tasaUsd), 0);
+    const usd = tasaUsd > 0 ? Math.round((bs / tasaUsd) * 100) / 100 : 0;
+    t({ divisasLineas: nuevas, montoDivisas: solo ? nuevas[0].monto : usd > 0 ? String(usd.toFixed(2)).replace('.', ',') : '' });
   };
+  const cambiar = (ix, parche) => guardar(filas.map((fl, j) => (j === ix ? { ...fl, ...parche } : fl)));
+  const escrito = (e.montoDivisas ?? '').trim() !== '';
+  const o = st(e, r, tasa);
+  const aviso = o && (escrito || i) ? o : null;
+  const libres = INV_DIVISAS_PAGO.filter(c => !filas.some(fl => fl.moneda === c));
+  const igtf = !window.__sntInv || window.__sntInv.igtfAplica();
   return (0, J.jsxs)(f, {
-    'data-testid': 'ajustes-rapidos', role: 'group', 'aria-label': 'Ajustes rápidos de la factura',
-    sx: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.5, mb: 2, p: '6px 8px', borderRadius: '12px', bgcolor: c[50], border: '1px solid ' + c[100] },
+    'data-testid': 'pago-mixto',
     children: [
-      pr.perfiles.length > 0
-        ? (0, J.jsx)(h, {
-          select: !0, size: 'small', label: 'Facturando como', value: pr.perfilActivo ?? '', 'data-testid': 'perfil-activo',
-          onChange: ev => { inv.activarPerfil(ev.target.value); setDraft(t => ({ ...t, logo: inv.logo() })); },
-          sx: { minWidth: 210, bgcolor: '#fff', borderRadius: '8px', mr: 1 },
-          children: pr.perfiles.map(pf => (0, J.jsx)(y, { value: pf.id, children: pf.nombre + ' · ' + inv.TIPOS[pf.tipo] }, pf.id)),
-        })
-        : null,
-      (0, J.jsx)(InvInterruptor, {
-        testid: 'interruptor-logo', checked: pr.mostrarLogo && hayLogo, disabled: !hayLogo, onChange: v => inv.setPrefs({ mostrarLogo: v }),
-        label: 'Mostrar mi logo en el PDF', hint: hayLogo ? (pr.mostrarLogo ? 'Se imprime arriba, junto al logo del SENIAT.' : 'La factura sale sin tu logo.') : 'Primero sube tu logo en la tarjeta de abajo.',
+      filas.map((fl, ix) => (0, J.jsxs)(f, {
+        key: fl.moneda, 'data-testid': 'pago-divisa-fila',
+        sx: { display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', mb: 1.5 },
+        children: [
+          (0, J.jsx)(h, {
+            select: !0, size: 'small', label: 'Divisa', value: fl.moneda, 'data-testid': 'pago-divisa-moneda', sx: { width: 110 },
+            onChange: ev => cambiar(ix, { moneda: ev.target.value }),
+            children: INV_DIVISAS_PAGO.filter(c => c === fl.moneda || libres.includes(c)).map(c => (0, J.jsx)(y, { value: c, children: c }, c)),
+          }),
+          (0, J.jsx)(f, { sx: { flex: '1 1 240px', maxWidth: 360 }, children: (0, J.jsx)(R, { label: '¿Cuánto paga en ' + fl.moneda + '?', value: fl.monto ?? '', onChange: v => cambiar(ix, { monto: v }) }) }),
+          filas.length > 1 && (0, J.jsx)(n, { size: 'small', variant: 'text', color: 'secondary', sx: { mt: 0.75 }, 'aria-label': 'Quitar ' + fl.moneda, onClick: () => guardar(filas.filter((_, j) => j !== ix)), children: 'Quitar' }),
+        ],
+      }, fl.moneda)),
+      libres.length > 0 && (0, J.jsx)(n, { size: 'small', variant: 'text', color: 'secondary', 'data-testid': 'pago-agregar-divisa', onClick: () => guardar([...filas, { moneda: libres[0], monto: '' }]), children: '+ Agregar otra divisa' }),
+      (0, J.jsx)(f, {
+        'aria-live': 'polite', sx: { mt: 0.75, fontSize: 13 },
+        children: aviso ? (0, J.jsx)(f, { role: 'alert', sx: { color: 'error.main' }, children: aviso })
+          : bsTotal > 0 && (0, J.jsxs)(f, { 'data-testid': 'mixed-payment-equivalent', sx: { color: 'text.secondary' }, children: ['Equivale a ', pe(bsTotal), igtf ? [' · IGTF 3 % sobre esa parte: ', pe(xe(bsTotal))] : ' · queda registrado en la factura, sin IGTF.'] }),
       }),
-      (0, J.jsx)(InvInterruptor, {
-        testid: 'interruptor-iva', checked: !!pr.ivaIncluido, onChange: cambiarIva,
-        label: 'Precios con IVA incluido', hint: pr.ivaIncluido ? 'Escribes el precio final; el sistema separa la base y el IVA (puede variar 1 céntimo).' : 'Escribes el precio sin IVA; el IVA se suma aparte.',
-      }),
-      (0, J.jsx)(f, { sx: { flex: 1 } }),
-      paso === 1 && vacia && (0, J.jsx)(n, { size: 'small', variant: 'text', color: 'secondary', 'data-testid': 'cargar-ejemplo', onClick: () => setDraft(t => inv.cargarEjemplo(t)), children: 'Probar con una factura de ejemplo (EUR)' }),
     ],
   });
 }

@@ -210,3 +210,8 @@ ARCHIVOS NUEVOS O CAMBIADOS HOY
   Tarjeta Contingencia del inicio: "Proximamente". Libros: columna Tipo con nombre completo (colores iguales; exportaciones siguen con abreviatura).
   Nueva factura: boton blanco "Guardar como borrador" a la izquierda de Cobrar; borrador solo en el navegador (por RIF), recuperar/descartar al volver, se borra al firmar.
   Punto 21 (borrador) pasa de "evaluar" a hecho en version local; si se quiere en el servidor hay que pedirle el servicio a Guillermo.
+
+14. REUNION 16/12 (3 p. m.): AJUSTES POR IMAGEN
+  Nueva factura: sin barra de ajustes ni tarjeta del logo; borrador solo desde el paso de items; "Otro item"; pago mixto con varias divisas (USD y EUR).
+  Guia/orden: decimales en precio y pesos, Emisor | Receptor separados, "Nro. de contacto", documento con formato de factura y datos antes del detalle de items, sin aviso de demostracion.
+  Miga de pan corregida para despacho y retenciones. Pendiente de respuesta: firma simulada del QR, sede vs domicilio fiscal, logo del render, lista de vehiculos.
