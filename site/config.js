@@ -1,0 +1,1 @@
+window.__ENV__ = { API_URL: "https://d38qgt4tt9l9li.cloudfront.net", RIF_VERIFICATION_URL: "https://calidadsd.seniat.gob.ve/comprobanterif", INVOICING_ENABLED: "true", INVOICING_CERTIFICATE_FLOW: "app", ACCESS_WHITELIST_ENABLED: "false" };

@@ -1,0 +1,1 @@
+import{Cn as e,Mt as t}from"./useResource-Dqc0iPjj.js";var n=e(),r=t((0,n.jsx)(`path`,{d:`M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z`}),`AddOutlined`);export{r as t};

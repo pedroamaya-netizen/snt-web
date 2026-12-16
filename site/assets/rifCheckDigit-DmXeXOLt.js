@@ -1,0 +1,1 @@
+var e={V:1,E:2,J:3,P:4,G:5},t=[3,2,7,6,5,4,3,2];function n(n,r){let i=e[n.toUpperCase()];if(!i||!/^\d{1,8}$/.test(r))return null;let a=r.padStart(8,`0`).split(``).map(Number),o=11-(i*4+a.reduce((e,n,r)=>e+n*t[r],0))%11;return o>=10?0:o}function r(e,t){if(!/^\d{9}$/.test(t))return null;let r=t.slice(0,8);return n(e,r)===Number(t[8])?String(Number(r)):null}export{n,r as t};

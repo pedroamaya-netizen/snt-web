@@ -1,0 +1,1 @@
+import{Cn as e}from"./useResource-Dqc0iPjj.js";import{t}from"./Typography-DDwnKddx.js";var n=e();function r(e){return(0,n.jsx)(t,{...e})}export{r as t};

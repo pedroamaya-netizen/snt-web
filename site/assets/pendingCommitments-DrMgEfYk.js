@@ -1,0 +1,1 @@
+import{a as e}from"./certificateVisibility-CfhrRfyI.js";import{i as t}from"./taxAccountService-Bx9LaFc6.js";async function n(n){let r=new Set,i=new Set,{items:a}=await t({codImpuesto:n,size:100});for(let t of a)t.impuesto===n&&(e(Math.abs(t.monto))?i:r).add(t.nroDocumento);return{zero:r,owing:i}}export{n as t};

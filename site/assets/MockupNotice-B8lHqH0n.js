@@ -1,0 +1,1 @@
+import{A as e,Cn as t}from"./useResource-Dqc0iPjj.js";import{En as n}from"./index-CVFu6HZY.js";var r=t();function i(){return(0,r.jsxs)(e,{severity:`warning`,children:[(0,r.jsx)(n,{children:`Maqueta en revisión`}),`Esta declaración todavía no está conectada al SENIAT: los datos que cargues se pierden al salir de la página y no se registra ni se paga nada.`]})}export{i as t};

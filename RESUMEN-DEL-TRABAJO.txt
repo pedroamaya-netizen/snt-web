@@ -1,0 +1,212 @@
+TRABAJO DEL 14/12/2026 - snt-design-local
+==========================================
+Espejo local del portal del SENIAT (version de desarrollo) con prototipos encima.
+Idioma de trabajo: espanol. Cifras y criterios legales: ver las advertencias al final.
+
+COMO CORRERLO
+  node server.mjs            (backend real a traves del proxy, puerto 5180)
+  node server.mjs --demo     (mocks locales: libros, documentos, guias, firmas, proformas)
+  node prototype/build-overrides.mjs   (regenera overrides/assets despues de tocar prototype/)
+  node --test prototype/invoice/react/bcvCurrency.test.ts   (11 pruebas)
+Despues de cada cambio: Ctrl+F5 en el navegador.
+
+1. TASA BCV UNICA POR DOCUMENTO
+  - USD sale del backend (/api/invoicing/exchange-rate); EUR, CNY, TRY y RUB, de una tabla fija
+    cargada con los valores que paso el usuario (11/12/2026, 4 decimales, redondeo mitad hacia arriba):
+    EUR 1014,0371 | CNY 140,6446 | TRY 18,3834 | RUB 11,4028 | USD 939,3233.
+  - La tabla hay que actualizarla a mano cada dia (BCV_RATES y BCV_RATES_DATE en bcvCurrency.ts).
+  - PDF: bloque de pago con "Monto recibido en divisas", "Tasa BCV aplicada" y "Equivalente en moneda
+    nacional". La fila "IGTF (3 %)" se oculta si el emisor no es contribuyente especial.
+
+2. LOGIN
+  - site/config.js tenia ACCESS_WHITELIST_ENABLED vacio (cuenta como activado) y el backend ya no tiene
+    /api/auth/whitelist/check. Ahora vale "false" y el formulario muestra usuario y clave juntos.
+
+3. NUEVA FACTURA: CLIENTE EN DOS PASOS
+  - Selector de prefijo V/E/J/G/P antes de la cedula o RIF. El menu muestra solo
+    "V - Persona natural venezolana", "E - Persona natural extranjera", "J - Persona juridica",
+    "G - Ente gubernamental", "P - Pasaporte" (sin explicaciones).
+  - Sin boton "Buscar": al terminar de escribir (0,7 s) o al salir del campo se busca solo y aparece
+    un recuadro verde con el nombre y el RIF. "Continuar" pasa al paso 2.
+  - Paso 2: "Estas facturando a ... [Cambiar]". "Cambiar" vuelve al paso 1, baja al campo de la cedula
+    y la deja seleccionada. J/G/P exigen el digito verificador.
+  - Tarjeta "Tipo de contribuyente" sin botones: los perfiles de demostracion (ordinario, especial,
+    formal; "Segun mi RIF" deshabilitado) estan en el menu de la cuenta, arriba a la derecha.
+  - Botones - y + iguales (40 px) en facturas y notas de credito; selector de Moneda sin recuadro blanco;
+    fila cantidad/precio/monto que se acomoda sin cortar numeros.
+  - Campos faltantes: marco rojo, mensaje que dice cuales faltan, scroll automatico y foco al primero.
+
+4. COMPROBANTES DE RETENCION (IVA e ISLR) - prototipo
+  - Menu lateral "Comprobantes de retencion" (/invoicing/received?retencion=lista).
+  - IVA (Prov. SNAT/2015/0049): solo contribuyentes especiales (con otro perfil queda deshabilitado);
+    numero de 14 digitos AAAAMMSSSSSSSS; 75 % o 100 % del IVA causado; las notas de credito restan;
+    "16 % + 15 %" en vez de "31 %"; plazo orientativo de entrega (2 dias habiles tras la quincena).
+  - ISLR (Decreto 1.808): base x % - sustraendo (solo persona natural residente al 1 % o 3 %,
+    83,3334 UT x tarifa); conceptos 053, 055, 071 y otro; porcentajes 1, 2, 3 y 5.
+  - Autocompletar desde el libro de compras del mes. Vista imprimible (Imprimir -> Guardar como PDF).
+  - Se guarda solo en el navegador (localStorage). Codigo: prototype/retention/Retention.proto.js.
+
+5. NUEVA FACTURA: AJUSTES RAPIDOS, MULTIPERFIL Y CATEGORIAS
+  - Barra "Ajustes rapidos": "Facturando como", interruptor "Mostrar mi logo en el PDF" e interruptor
+    "Precios con IVA incluido" (escribes el precio final; la base se despeja; puede variar 1 centimo).
+  - El logo del perfil se dibuja en el PDF junto al del SENIAT, solo en facturas propias. Es
+    comportamiento nuevo: el portal original no lo imprimia. No viaja al backend.
+  - Pantalla "Mis perfiles de facturacion" (/invoicing/issued?perfiles=lista): nombre comercial,
+    actividad, tipo de contribuyente y logo por perfil; se guardan en el navegador, por RIF.
+    Codigo: prototype/profiles/Profiles.proto.js.
+  - Buscador predictivo de categorias en cada item (relojes, joyas, medicamentos, alimentos...) que
+    sugiere la alicuota segun ALICUOTA_REGLAS; resalta coincidencias, ignora tildes, usa teclado.
+  - Factura de ejemplo en EUR (4 items, las 4 alicuotas): total Bs. 4.604.843,90; referencial
+    4.541,10 EUR. Boton "Probar con una factura de ejemplo (EUR)" en el paso Items.
+    Detalle en EJEMPLO-FACTURA-MULTIITEM.md; prueba automatica incluida. Sin validar por Tributario.
+
+6. MENU LATERAL
+  - Corregido el resaltado doble: antes se marcaban a la vez "Mis perfiles de facturacion" y
+    "Ordenes y guias de despacho". Ahora cada entrada con parametro se resalta solo si la pagina
+    tiene ese parametro.
+
+7. ERROR AL FIRMAR LA FACTURA ("El cuerpo de la solicitud no es un JSON valido o contiene valores
+   no permitidos")
+  - Hipotesis (NO confirmada): el prototipo enviaba al backend real campos que este no conoce
+    (emisorTipo, emisorRif, monedaReferencia, precioDivisa, promociones).
+  - Cambio: ahora al backend real solo van los campos originales. Con "node server.mjs --demo" se
+    envian completos a los mocks locales (server.mjs pone PROTOTIPO_CAMPOS en config.js).
+  - server.mjs imprime en consola, cuando el backend rechaza una solicitud, su respuesta y los
+    nombres de los campos enviados (sin valores). Hay que reiniciar server.mjs para activarlo.
+  - Efecto: una factura firmada contra el backend real sale sin leyenda de divisa de referencia,
+    sin promociones y con el IGTF que calcule el backend. Las notas de credito/debito no se tocaron.
+
+7 bis. ORDENES DE ENTREGA Y GUIAS DE DESPACHO SIN --demo
+  - El backend real no tiene /api/invoicing/dispatch-documents (endpoint propuesto). Antes solo
+    funcionaba con "node server.mjs --demo" y sin el daba "Ocurrio un error al consultar la informacion".
+  - Ahora, si el backend responde 404/405/5xx o no hay red, las ordenes y guias se guardan en este
+    navegador (localStorage) con las mismas reglas del mock: numeracion propia, no entregar mas de lo
+    facturado, guia -> factura (no antes de la fecha de la guia), emisor tomado de la factura o de la cuenta.
+    Los demas errores (401, 422...) se muestran tal cual. Aviso en pantalla: "se guardan solo en este navegador".
+  - Libros de compra y venta: siguen mostrando lo que devuelve el backend real (0 registros en 11/2026
+    para la cuenta de prueba). Los datos de ejemplo solo salen con --demo.
+  - Modo demo en paralelo: "set PORT=5181" y "node server.mjs --demo" (o PowerShell: $env:PORT=5181).
+
+7 ter. DESPACHOS: FLUJO INDEPENDIENTE, PRECIOS OPCIONALES Y PESO (segunda parte del dia)
+  Segun criterios de Tributario (Prov. 0071 arts. 13, 22 y 23; citas SIN cotejar con la Gaceta):
+  - Guia y orden se emiten sin factura previa; la orden puede ademas partir de una factura (interruptor).
+  - Estados: Borrador, Emitida (en transito), Facturada, Cerrada sin factura, Anulada.
+  - "Generar factura" (solo venta/consignacion y Emitida): carga cliente y bienes en Nueva factura, muestra la
+    referencia "Ref. Guia de Despacho N° X de fecha DD/MM/AAAA" y al firmar vincula la factura. Alerta de periodo
+    cerrado (art. 64 Reglamento IVA). Doble facturacion bloqueada mientras la factura este vigente.
+  - Precios opcionales con leyenda "no da derecho a credito fiscal ni sustituye la factura"; sin precios la tabla
+    queda en Item/Codigo, Descripcion, Unidad y Cantidad.
+  - Peso por linea (unitario x cantidad o total medido) y totales de bultos y peso en el bloque de transporte.
+  - Reglas en un solo archivo (prototype/dispatch/dispatch-core.mjs) usado por el mock y por el respaldo local.
+  - Pruebas ejecutadas: 34 comprobaciones del nucleo, 17 contra el servidor demo por HTTP (incluye la leyenda en la
+    factura), 5 del respaldo local y 8 de la logica de pesos. NO se vio en pantalla (mi navegador no tiene sesion).
+  - Limites: la vinculacion automatica al firmar depende de que el flujo de firma devuelva el id del documento
+    (funciona asi en el simulador); si falla, se registra a mano. El PDF de la factura real no lleva la referencia
+    si el backend no la genera (solo la lleva el mock). La alicuota no se muestra en la guia con precios.
+
+7 quater. AJUSTES POSTERIORES
+  - RIF y cedula: en todo formulario del prototipo (destinatario del despacho, cedula del conductor V/E/P, sujeto
+    retenido) primero el selector de tipo (V/E/J/G/P) y despues el numero (prototype/shared/RifField.proto.js).
+  - Libros de compra y venta: flechas circulares flotantes a los lados de la tabla para desplazarla en horizontal
+    (aparecen solo si hay mas contenido en ese sentido; a media altura de la parte visible). NO visto en pantalla.
+
+7 quinquies. AJUSTES TRAS LA REUNION CON GUILLERMO (15/12/2026)
+  - Orden de Entrega y Guia de Despacho se comportan igual: ambas pueden emitirse antes de la factura o despues
+    (entregas parciales de una factura hasta agotar lo facturado; el pendiente descuenta ordenes y guias).
+  - Precios obligatorios si hay venta/consignacion o mercancia facturada (interruptor encendido y bloqueado, 422 si
+    falta el precio); opcionales en traslado interno sin venta.
+  - Encabezado (pantalla y PDF): "Factura asociada: N° ... del ...".
+  - Anulacion: aviso + motivo + confirmar, y 15 segundos para "Deshacer" antes de que quede firme (barra flotante).
+  - Pruebas ejecutadas: nucleo (todo OK, ampliado con precios obligatorios y guia desde factura), HTTP contra demo
+    (todo OK, incluye guia parcial de la factura 101), respaldo local (5 OK); "node --check" de todo lo generado.
+    NO se vio en pantalla; la cuenta regresiva de 15 s no se ha probado en el navegador.
+  - Pendiente con Tributario: procedimiento legal de anulacion de estos documentos digitales y consolidar varias
+    guias en una factura (hoy 1 a 1). Alinear con el enlace de Vercel de Guillermo cuando lo suba.
+
+7 sexies. INGRESO SIMULADO (15/12/2026)
+  - El backend de desarrollo respondia 500 al ingresar (incluso con un usuario inventado, llamada directa).
+  - "node server.mjs --demo": si el backend falla al ingresar (5xx / sin red) se abre una sesion simulada;
+    "--sin-backend" ni lo intenta. Un rechazo 401 del backend se respeta. Codigo: mock/sesion.mjs + server.mjs.
+  - Verificado en pantalla (puerto 5181): ingreso, panel, lista y formulario de despachos (interruptor de factura
+    en la guia; precios obligatorios y bloqueados en venta), encabezado "Factura asociada", anulacion con
+    cuenta regresiva de 15 s (Deshacer deja el documento vigente; al agotarse queda anulado), Nueva factura.
+  - Faltan en la sesion simulada: buscador de clientes por RIF y todo lo que dependa del backend real.
+
+8. CRITERIOS LEGALES RECIBIDOS (sin cotejar con la Gaceta Oficial)
+  - Registrados en CUMPLIMIENTO-NOTAS.md, seccion 6: reverso del IGTF, plazos de emision,
+    orden cronologico, tabla parametrica de tasas y UT, numero de control por imprenta digital.
+  - Solo se implemento el aviso de plazo del comprobante de IVA. Lo demas sigue pendiente.
+
+VERIFICACION
+  - Pruebas automaticas: 11 de 11 en bcvCurrency.test.ts; pruebas de calculo de retenciones,
+    IVA incluido, categorias y perfiles en scripts de Node; "node --check" de todos los archivos generados.
+  - NO se vio en pantalla ningun cambio de interfaz de esta sesion: el navegador de la herramienta no
+    tiene sesion iniciada (el backend permite una sesion por usuario). Hay que probarlo con Ctrl+F5.
+  - No se pudo confirmar contra el backend real la causa del error al firmar.
+
+PENDIENTE
+  - Probar en pantalla todo lo anterior y reportar lo que falle.
+  - Actualizar a mano la tabla BCV cada dia.
+  - Dependen de Tributario: reverso del IGTF en devoluciones de pagos mixtos, plazos de las notas,
+    cotejo con la Gaceta, validacion del ejemplo en EUR, sustraendo y conceptos del ISLR.
+  - Depende de la imprenta digital real: numero de control correlativo.
+  - Depende del usuario: URL del repositorio de GitHub; republicar en Vercel.
+  - Posible re-espejo del portal: el bundle en vivo cambio (index-BB_gCCBC.js) y romperia los parches.
+
+ARCHIVOS NUEVOS O CAMBIADOS HOY
+  site/config.js
+  server.mjs
+  prototype/build-overrides.mjs
+  prototype/invoice/invoice-rules.js, NewInvoice.proto.js, react/bcvCurrency.ts, react/bcvCurrency.test.ts
+  prototype/credit-notes/CreditNote.proto.js
+  prototype/dispatch/Dispatch.proto.js
+  prototype/retention/Retention.proto.js            (nuevo)
+  prototype/profiles/Profiles.proto.js              (nuevo)
+  EJEMPLO-FACTURA-MULTIITEM.md                      (nuevo)
+  CUMPLIMIENTO-NOTAS.md, README.md, RESUMEN-DEL-TRABAJO.txt
+  overrides/assets/*                                (generado por build-overrides.mjs)
+
+
+8. ALINEACION CON LA DEMO DE GUILLERMO (15/12/2026)
+  Se reescribio el modulo de ordenes y guias contra su demo (demo-oe-gd-local.zip). Detalle y lista de diferencias:
+  COMPARACION-ZIP-GUILLERMO.md y la seccion "flujo unico" del README.
+  - Nuevo contrato: /api/invoicing/dispatches (+ /xml /delivery /void /invoice) y /documents/{id}/dispatches; Idempotency-Key.
+  - Tres datos (vigencia, facturacion, entrega); sin borradores ni cerrar sin factura.
+  - Precio: venta obligatorio; traslado entre almacenes sin precio; resto opcional; con factura copiado sin IVA.
+  - Peso obligatorio si la unidad no es KG/TON/LT/M3. Fecha de traslado, domicilio del emisor, XML, huella.
+  - Marcar entregada con 15 s para deshacer (tambien se conserva en anular: diferencia deliberada).
+  - Factura desde un despacho: descripcion y cantidad bloqueadas; una factura cita un solo documento.
+  - Pruebas: nucleo+mock 25 OK (t-dp3.mjs); en pantalla: lista, detalle, entregar/deshacer, formulario con factura, validaciones,
+    factura bloqueada, tarjeta en la factura, respaldo local (localStorage v2). NO probado: PDF, emision completa por la UI,
+    anular por la UI, ni contra el Vercel. Firma real (QR/app) no incluida.
+
+9. AJUSTE VISUAL (15/12/2026)
+  Botones - / + de la cantidad en Nueva factura: ahora 44x44 px con esquina de 12 px, igual que el campo de cantidad (antes 40 px).
+
+
+
+10. SEGUNDA REVISION DE ZIPS DE GUILLERMO (16/12/2026)
+  Se compararon demo-app-oe-gd-local.zip (app movil; mismo servidor que el primero) y demo-oe-gd-local-2.zip (portal con servidor mas fiel al core).
+  Aplicado: FACTURA_ANULADA (factura anulada no ampara despachos), texto "No aplica (documento anulado)", precio neto con descuento del item,
+  mensaje de anular con factura vigente. Detalle y lo que queda fuera: COMPARACION-ZIP-GUILLERMO.md (secciones 2 y 3).
+  Tambien: etiqueta "RIF o cedula del destinatario". Pruebas del nucleo+mock: 26 OK (t-dp3) y 6 OK (t-dp4). Servidores reiniciados.
+
+
+11. REUNION DEL 16/12/2026: GUIA Y ORDEN (puntos 1-12)
+  Hecho: buscador de factura en lugar del interruptor "ya facturado"; sin "Marcar entregada"; vehiculo con tipo, marca, modelo, placa, numero de transporte;
+  sin color; contacto numerico opcional; licencia automatica por tipo de vehiculo; boton Consultar (destinatario y conductor); sin fecha de traslado,
+  fecha y hora de emision separadas; pie con la leyenda y la imprenta; sin peso total; "bien" -> "item".
+  Foto del modelo de Teo usada como referencia (Almacen origen/destino, Transportista y Tipo de producto del modelo NO se incluyeron: no estaban en la lista).
+  Sin verificar: tabla tipo de vehiculo -> licencia y las citas de Providencias. Pruebas: nucleo 26 OK + 17 OK; en pantalla: formulario completo,
+  consulta, emision, PDF de 1 pagina. No hechos: puntos 13-21.
+
+12. REUNION DEL 16/12/2026: SEGUNDA TANDA (puntos 13-21)
+  Hecho: sin tarjeta de guia en la factura emitida; menu y titulos "Documentos emitidos / recibidos"; Contingencia "Proximamente"; sin avisos de datos de
+  demostracion en despachos; sin "Mis perfiles" (menu y boton), tipo de contribuyente en una linea con globo de ayuda.
+  No hecho: 18 (nombre completo y colores por empresa), 19 (categoria -> alicuota), 20 (retenciones solo agentes: la pantalla ya bloquea a no especiales),
+  21 (borrador: solo evaluar). Quedan los avisos de demostracion de notas de credito y libros.
+
+13. AJUSTES POSTERIORES 16/12
+  Tarjeta Contingencia del inicio: "Proximamente". Libros: columna Tipo con nombre completo (colores iguales; exportaciones siguen con abreviatura).
+  Nueva factura: boton blanco "Guardar como borrador" a la izquierda de Cobrar; borrador solo en el navegador (por RIF), recuperar/descartar al volver, se borra al firmar.
+  Punto 21 (borrador) pasa de "evaluar" a hecho en version local; si se quiere en el servidor hay que pedirle el servicio a Guillermo.

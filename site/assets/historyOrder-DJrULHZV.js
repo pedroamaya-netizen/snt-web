@@ -1,0 +1,1 @@
+import{t as e}from"./newestFirst-Bv0Uw1zD.js";function t(t,n){return e(t,e=>e.periodo,e=>e.quincena,e=>e.fechaDeclaracion??e.fechaRegistro,n)}export{t};

@@ -1,0 +1,10 @@
+{
+  "name": "snt-design-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node server.mjs --demo",
+    "build:overrides": "node prototype/build-overrides.mjs"
+  }
+}

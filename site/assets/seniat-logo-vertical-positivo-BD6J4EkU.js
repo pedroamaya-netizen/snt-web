@@ -1,0 +1,1 @@
+var e=`/assets/seniat-logo-vertical-positivo-CP4oPl3h.png`;export{e as t};

@@ -1,0 +1,7 @@
+node_modules/
+.claude/
+*.zip
+# Material interno que no se publica (transcripción de reunión, pruebas con credenciales de otro equipo)
+reunion-*-transcripcion.md
+pruebas-contrato/
+*.bak
