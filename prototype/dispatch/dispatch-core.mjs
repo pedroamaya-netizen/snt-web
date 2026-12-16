@@ -387,10 +387,33 @@ function sincronizar(store, ctx) {
   }
 }
 
+// XML del despacho con los elementos de documento-despacho.xsd (según la demo de Guillermo del 15/12; el XSD no está en
+// este repo y no se ha verificado contra él). Sin la firma XMLDSig del HSM.
 export function dpcXml(d) {
-  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const ls = d.lineas.map(l => `<Linea><Numero>${l.linea}</Numero><Cantidad>${l.cantidad}</Cantidad><Unidad>${l.unidad}</Unidad><Descripcion>${esc(l.descripcion)}</Descripcion>${l.precioUnitario !== null ? `<PrecioUnitario>${l.precioUnitario.toFixed(2)}</PrecioUnitario>` : ''}${l.pesoKg !== null ? `<PesoKg>${l.pesoKg.toFixed(3)}</PesoKg>` : ''}</Linea>`).join('');
-  return `<?xml version="1.0" encoding="UTF-8"?><DocumentoDespacho version="1.0"><Tipo>${d.tipo}</Tipo><Numero>${d.numero}</Numero><NumeroControl>${d.numeroControl}</NumeroControl><FechaEmision>${d.fechaEmision}</FechaEmision><Emisor><RIF>${esc(d.emisor.rif)}</RIF><Nombre>${esc(d.emisor.nombre)}</Nombre></Emisor><Destinatario><RIF>${esc(d.destinatario.rif)}</RIF><Nombre>${esc(d.destinatario.nombre)}</Nombre></Destinatario><Motivo>${d.motivo}</Motivo><Transporte><TipoVehiculo>${esc(d.transporte?.tipoVehiculo ?? '')}</TipoVehiculo><Marca>${esc(d.transporte?.marca ?? '')}</Marca><Modelo>${esc(d.transporte?.modelo ?? '')}</Modelo><Placa>${esc(d.transporte?.placa ?? '')}</Placa><NumeroTransporte>${esc(d.transporte?.numeroTransporte ?? '')}</NumeroTransporte><ConductorNombre>${esc(d.transporte?.conductorNombre ?? '')}</ConductorNombre><ConductorCedula>${esc(d.transporte?.conductorCedula ?? '')}</ConductorCedula><Licencia>${esc(d.transporte?.licencia ?? '')}</Licencia><Contacto>${esc(d.transporte?.contacto ?? '')}</Contacto></Transporte><Lineas>${ls}</Lineas><!-- Demo: sin firma XMLDSig --></DocumentoDespacho>`;
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const n = (tag, v) => (v === null || v === undefined || v === '' ? '' : `<${tag}>${esc(v)}</${tag}>`);
+  const conPeso = d.lineas.filter(l => l.pesoKg != null);
+  const total = d.conPrecios ? r2(d.lineas.reduce((s, l) => s + (l.subtotal ?? 0), 0)) : null;
+  const peso = conPeso.length ? r3(conPeso.reduce((s, l) => s + l.pesoKg, 0)) : null;
+  const lineas = d.lineas.map(l => '<LineaDespacho>' + n('Numero', l.linea) + n('LineaFactura', l.lineaFactura) + n('Cantidad', l.cantidad)
+    + n('Unidad', l.unidad) + n('Descripcion', l.descripcion)
+    + (l.precioUnitario != null ? n('PrecioUnitario', Number(l.precioUnitario).toFixed(2)) + n('Subtotal', Number(l.subtotal ?? 0).toFixed(2)) : '')
+    + (l.pesoUnitarioKg != null ? n('PesoUnitarioKg', Number(l.pesoUnitarioKg).toFixed(3)) : '')
+    + (l.pesoTotalKg != null ? n('PesoTotalKg', Number(l.pesoTotalKg).toFixed(3)) : '')
+    + (l.pesoKg != null ? n('PesoKg', Number(l.pesoKg).toFixed(3)) : '') + '</LineaDespacho>').join('');
+  const totales = total !== null || peso !== null
+    ? '<Totales>' + (total !== null ? n('TotalReferencial', total.toFixed(2)) : '') + (peso !== null ? n('PesoTotalKg', peso.toFixed(3)) : '') + '</Totales>' : '';
+  const ref = d.factura && d.origenFactura
+    ? '<Referencia>' + n('Tipo', 'FACTURA') + n('Numero', d.factura.numero) + n('NumeroControl', d.factura.numeroControl) + n('FechaEmision', d.factura.fechaEmision) + '</Referencia>' : '';
+  const tr = d.transporte ?? {};
+  return '<?xml version="1.0" encoding="UTF-8"?><DocumentoDespacho version="1.0">'
+    + '<Encabezado>' + n('Tipo', d.tipo) + n('Numero', d.numero) + n('NumeroControl', d.numeroControl) + n('FechaEmision', d.fechaEmision) + n('FechaTraslado', d.fechaTraslado) + '</Encabezado>'
+    + '<Emisor>' + n('RIF', d.emisor.rif) + n('Nombre', d.emisor.nombre) + n('Domicilio', d.emisor.domicilio) + '</Emisor>'
+    + '<Destinatario>' + n('RIF', d.destinatario.rif) + n('Nombre', d.destinatario.nombre) + n('Direccion', d.direccionDestino) + '</Destinatario>'
+    + '<Motivo>' + n('Codigo', d.motivo) + n('Descripcion', d.motivoDescripcion) + '</Motivo>'
+    + '<Transporte>' + n('Placa', tr.placa) + n('Vehiculo', tr.vehiculo) + n('ConductorCedula', tr.conductorCedula) + n('ConductorNombre', tr.conductorNombre) + '</Transporte>'
+    + ref + '<Detalle>' + lineas + '</Detalle>' + totales
+    + '<!-- Demo: sin la firma XMLDSig del HSM --></DocumentoDespacho>';
 }
 
 // Enrutador común (mock del servidor y respaldo local). `path` va sin el prefijo /api/invoicing; `query` es un URLSearchParams.

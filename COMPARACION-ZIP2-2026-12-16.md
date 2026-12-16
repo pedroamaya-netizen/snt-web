@@ -2,6 +2,15 @@
 
 Verificado con el servidor nuevo corriendo en un puerto temporal (5300) y las mismas pruebas lanzadas contra tu prototipo (5290). Ambos servidores temporales ya están cerrados; no se tocó el 5200 ni el 5173.
 
+## Implementado en tu prototipo (16/12/2026, probado)
+
+1. **Convertir una proforma revalida el despacho citado** (`server.mjs`): si se anuló o se facturó mientras tanto, responde 422 `DESPACHO_NO_FACTURABLE` / `DESPACHO_YA_FACTURADO` y no emite ni gasta número. Probado: antes 200, ahora 422.
+2. **Topes de texto** (`dispatch-core.mjs`): descripción, dirección y motivo hasta 250 caracteres; cualquier carácter de control (no solo salto de línea y tabulador) → 422 `DESPACHO_TEXTO_INVALIDO`. **Unidad normalizada** (« caja » → `CAJA`).
+3. **Guía anulada en pantalla**: «No aplica (documento anulado)» en vez de «Pendiente: la factura debe indicar…» (`Dispatch.proto.js`; ese cambio ya estaba en el archivo cuando fui a hacerlo). Visto en el portal.
+4. **XML completo** (`dpcXml`): `Encabezado`, `Emisor` con domicilio, `Destinatario` con dirección, `Motivo`, `Transporte`, `Referencia`, `Detalle` y `Totales`. Sin verificar contra el XSD.
+
+**Se dejó sin cambiar** (puntos 6–8 de abajo): códigos 400 vs 422, 404 en cita inexistente, `FACTURA_NO_CITA_GUIA`, RIF sin guiones, Idempotency-Key solo con firma.
+
 ## Qué cambió en el zip
 
 | Archivo | Cambio |

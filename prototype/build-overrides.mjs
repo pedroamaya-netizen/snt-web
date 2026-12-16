@@ -295,6 +295,9 @@ async function bcvBlock() {
     '{label:`Facturas recibidas`,path:`/invoicing/received`,permission:`VER_FACTURAS`},',
     '{label:`Documentos recibidos`,path:`/invoicing/received`,permission:`VER_FACTURAS`},{label:`Comprobantes de retención`,path:`/invoicing/received?retencion=lista`,permission:`VER_FACTURAS`},{label:`Órdenes y guías de despacho`,path:`/invoicing/issued?despacho=lista`,permission:`VER_FACTURAS`},',
   ],
+    // Diagnóstico del inicio de sesión: si el backend responde sin mensaje, se muestra el estado HTTP (y el código) y se registra el error completo en la consola.
+    ['function yg(e,t){if(e instanceof nt){let n=e.response?.data,r=n?.captchaRequired===!0||n?.code===`CAPTCHA_REQUIRED`;throw new gg(n?.message??t,n?.code,r)}throw e}',
+     'function yg(e,t){console.error(`[login]`,e?.response?.status,e?.response?.data,e);if(e instanceof nt){let n=e.response?.data,r=n?.captchaRequired===!0||n?.code===`CAPTCHA_REQUIRED`;throw new gg(n?.message??t+(e.response?.status?` (HTTP ${e.response.status}${n?.code?`, ${n.code}`:``})`:``),n?.code,r)}throw e}'],
     // Barra de pasos compartida: etiqueta del botón de guardar configurable (saveLabel) y fondo blanco.
     ['function Eo({onBack:e,onSave:t,', 'function Eo({saveLabel:invSL,onBack:e,onSave:t,'],
     ['sx:a?void 0:To(`startIcon`,`scale(1.18)`),children:`Guardar`}', 'sx:a?{bgcolor:`common.white`}:{bgcolor:`common.white`,...To(`startIcon`,`scale(1.18)`)},children:invSL??`Guardar`}'],
