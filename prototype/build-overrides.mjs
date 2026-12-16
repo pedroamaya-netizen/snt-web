@@ -163,7 +163,7 @@ async function bcvBlock() {
       't.igtf>0?`IGTF`:null].filter(Boolean).join(` + `)+(t.promociones>0?` − promociones`:``)'],
     // Demo: en la firma por la app (proforma de demostración) se puede simular la confirmación del teléfono.
     ['N?(0,G.jsxs)(G.Fragment,{children:[I&&(0,G.jsx)(n,{variant:`contained`,color:`secondary`,href:d.codigoQr,children:`Abrir en la app SENIAT`}),',
-      'N?(0,G.jsxs)(G.Fragment,{children:[String(d.contrato?.proformaId??``).startsWith(`demo-`)&&(0,G.jsx)(n,{variant:`contained`,color:`secondary`,disabled:m,onClick:()=>{h(!0),fetch(`/api/invoicing/proformas/${d.contrato.proformaId}/simulacion-app`,{method:`POST`}).then(()=>B.checkNow?.()).finally(()=>h(!1))},children:`Simular la firma en la app (demostración)`}),I&&(0,G.jsx)(n,{variant:`contained`,color:`secondary`,href:d.codigoQr,children:`Abrir en la app SENIAT`}),'],
+      'N?(0,G.jsxs)(G.Fragment,{children:[(String(d.contrato?.proformaId??``).startsWith(`demo-`)||window.__sntSim?.activo&&d.contrato?.proformaId)&&(0,G.jsx)(n,{variant:`contained`,color:`secondary`,disabled:m,onClick:()=>{h(!0),(String(d.contrato.proformaId).startsWith(`demo-`)?fetch(`/api/invoicing/proformas/${d.contrato.proformaId}/simulacion-app`,{method:`POST`}):window.__sntSim.simular(d.contrato.proformaId)).then(()=>B.checkNow?.()).catch(e=>alert(e?.message??`No se pudo simular la firma.`)).finally(()=>h(!1))},children:`Simular la firma en la app (demostración)`}),I&&(0,G.jsx)(n,{variant:`contained`,color:`secondary`,href:d.codigoQr,children:`Abrir en la app SENIAT`}),'],
     // Vista previa de borradores (proforma): promociones y contribuyente formal.
     ['leyendas:[],referencia:e.adjusted?.reference??null', 'leyendas:[],promociones:e.promotions??[],contribuyenteFormal:!!e.formal,monedaReferencia:e.currencyRef??null,referencia:e.adjusted?.reference??null'],
     // Resumen: moneda de referencia opcional, desglose por ítem (ver InvoiceSummary.proto.js) y total referencial.
@@ -345,8 +345,13 @@ async function bcvBlock() {
   // Despliegue en Vercel (https): si config.js trae API_URL con «http://» (p. ej. http://mi-proyecto.vercel.app), el navegador bloquea
   // la petición por contenido mixto y el inicio de sesión falla con «No se pudo iniciar sesión». Se sube a https salvo en localhost.
   const CHUNK = 'useResource-Dqc0iPjj.js';
-  await emit(CHUNK, patch(CHUNK, await site(CHUNK), [
+  let txtUR = patch(CHUNK, await site(CHUNK), [
     ['function Tp(e,t){return e?.API_URL?.trim()||t||``}',
      'function Tp(e,t){let u=e?.API_URL?.trim()||t||``;return globalThis.location?.protocol===`https:`&&u.startsWith(`http://`)&&!u.includes(`localhost`)&&!u.includes(`127.0.0.1`)?`https://`+u.slice(7):u}'],
-  ]));
+    // Firma simulada fuera del servidor local (ver prototype/invoice/SimFirma.proto.js): axios pasa por un adaptador que contesta lo simulado.
+    ['var Bd={transitional:wd,adapter:[`xhr`,`http`,`fetch`],', 'var Bd={transitional:wd,adapter:e=>invSimAdapter(e,()=>qf.getAdapter([`xhr`,`http`,`fetch`],e)(e)),'],
+  ]);
+  const atUR = txtUR.indexOf('var Bd={transitional');
+  txtUR = `${txtUR.slice(0, atUR)}\n${await proto('invoice/SimFirma.proto.js')}\n${txtUR.slice(atUR)}`;
+  await emit(CHUNK, txtUR);
 }
