@@ -887,7 +887,8 @@ function dpcXml(d) {
     + '<Emisor>' + n('RIF', d.emisor.rif) + n('Nombre', d.emisor.nombre) + n('Domicilio', d.emisor.domicilio) + '</Emisor>'
     + '<Destinatario>' + n('RIF', d.destinatario.rif) + n('Nombre', d.destinatario.nombre) + n('Direccion', d.direccionDestino) + '</Destinatario>'
     + '<Motivo>' + n('Codigo', d.motivo) + n('Descripcion', d.motivoDescripcion) + '</Motivo>'
-    + '<Transporte>' + n('Placa', tr.placa) + n('Vehiculo', tr.vehiculo) + n('ConductorCedula', tr.conductorCedula) + n('ConductorNombre', tr.conductorNombre) + '</Transporte>'
+    + '<Transporte>' + n('TipoVehiculo', tr.tipoVehiculo) + n('Vehiculo', tr.vehiculo) + n('Marca', tr.marca) + n('Modelo', tr.modelo) + n('Placa', tr.placa) + n('NumeroTransporte', tr.numeroTransporte)
+      + n('ConductorNombre', tr.conductorNombre) + n('ConductorCedula', tr.conductorCedula) + n('Licencia', tr.licencia) + n('Contacto', tr.contacto) + '</Transporte>'
     + ref + '<Detalle>' + lineas + '</Detalle>' + totales
     + '<!-- Demo: sin la firma XMLDSig del HSM --></DocumentoDespacho>';
 }
