@@ -147,7 +147,6 @@ function RtLista() {
   return ncEl(p, null,
     ncEl(b, { eyebrow: `Facturación electrónica`, title: `Comprobantes de retención`, subtitle: `Retención de IVA (Prov. SNAT/2015/0049) y de ISLR (Decreto 1.808)`, maxWidth: o.wide, meta: ncEl(RtAcciones, { nav, esp }) }),
     ncEl(g, { spacing: 2.5, sx: { maxWidth: o.wide, mx: `auto`, px: { xs: 2, sm: 4 }, py: 3 } },
-      ncEl(t, { severity: `info`, variant: `outlined` }, ncEl(`strong`, null, `Prototipo.`), ` Los comprobantes se guardan solo en este navegador y no tienen validez fiscal.`),
       !esp && ncEl(t, { severity: `warning` }, ncEl(`strong`, null, `La retención de IVA solo la emiten los contribuyentes especiales.`), ` Con tu perfil actual está deshabilitada. Cambia el perfil de demostración en el menú de tu cuenta (arriba a la derecha) para probarla.`),
       ncEl(p, { sx: { borderRadius: `16px`, border: `1px solid ${c[200]}`, bgcolor: `common.white`, overflowX: `auto` } },
         ncEl(p, { component: `table`, sx: { width: `100%`, minWidth: 720, borderCollapse: `collapse`, fontSize: 13, '& th': { fontSize: 11, fontWeight: 600, color: `text.secondary`, textAlign: `left`, px: 2, py: 1.25, borderBottom: `1px solid ${c[200]}` }, '& td': { px: 2, py: 1.25, borderBottom: `1px solid ${c[100]}`, verticalAlign: `middle` } } },
