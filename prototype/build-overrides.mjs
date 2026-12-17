@@ -64,6 +64,8 @@ async function bcvBlock() {
   await emit(CHUNK, [
     head, keep,
     'import{t as bkSubRow}from"./DataTableShell-EYJ5yqqX.js";',
+    // Libro de ejemplo (mock/books.mjs) para cuando el backend real no tiene documentos (Vercel / GitHub): window.__sntDemoBooks.
+    `(() => {\n${(await readFile(join(ROOT, 'mock/books.mjs'), 'utf8')).replace(/^export (?=function )/gm, '')}\nwindow.__sntDemoBooks = { salesBook, purchaseBook };\n})();`,
     await proto('books/BooksPage.proto.js'),
     'export{BooksProto as default};',
   ].join('\n'));

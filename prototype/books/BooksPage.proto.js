@@ -44,11 +44,24 @@ function bkRif(rif) {
 async function bkFetch(libro, periodo, signal) {
   const base = (window.__ENV__ && window.__ENV__.API_URL) || ``;
   const path = libro === `VENTAS` ? `sales` : `purchases`;
-  const res = await fetch(`${base}/api/invoicing/books/${path}?periodo=${encodeURIComponent(periodo)}`, {
-    credentials: `include`, headers: { Accept: `application/json` }, signal,
-  });
-  if (!res.ok) throw new Error(libro === `VENTAS` ? `No se pudo consultar tu libro de ventas.` : `No se pudo consultar tu libro de compras.`);
-  const body = await res.json();
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && localStorage.getItem(`snt.sim.forzar`) !== `1`; // «forzar»: solo para probarlo en localhost
+  const msg = libro === `VENTAS` ? `No se pudo consultar tu libro de ventas.` : `No se pudo consultar tu libro de compras.`;
+  let res = null, body = null;
+  try {
+    res = await fetch(`${base}/api/invoicing/books/${path}?periodo=${encodeURIComponent(periodo)}`, {
+      credentials: `include`, headers: { Accept: `application/json` }, signal,
+    });
+    if (res.ok) body = await res.json();
+  } catch (e) { if (e && e.name === `AbortError`) throw e; }
+  // Fuera de localhost (Vercel / GitHub) el servidor de demostración no existe y el backend real suele devolver el libro vacío:
+  // para poder ver cómo queda el libro se muestra un ejemplo (mock/books.mjs, incrustado en el navegador), claramente marcado.
+  const sinSesion = res && (res.status === 401 || res.status === 403);
+  const vacio = !body || !(body.renglones && body.renglones.length);
+  if (!local && vacio && !sinSesion && window.__sntDemoBooks) {
+    const ej = libro === `VENTAS` ? window.__sntDemoBooks.salesBook(body?.rif ?? ``, periodo) : window.__sntDemoBooks.purchaseBook(body?.rif ?? ``, periodo);
+    return { ...ej, __demo: true, __ejemplo: true };
+  }
+  if (!body) throw new Error(msg);
   return { ...body, __demo: res.headers.get(`x-demo-data`) === `1` };
 }
 
@@ -578,7 +591,7 @@ function BooksProto() {
       bkEl(u, { role: `group`, 'aria-label': `Libro`, sx: { display: `inline-flex`, alignSelf: `flex-start` } },
         bkEl(xe, { options: [{ value: `VENTAS`, label: tabLabel(`VENTAS`) }, { value: `COMPRAS`, label: tabLabel(`COMPRAS`) }], value: libro,
           onChange: x => x !== libro && nav(Se(x === `VENTAS` ? `ventas` : `compras`, periodo)) })),
-      demo && bkEl(t, { severity: `info`, variant: `outlined` }, `Datos de demostración del servidor local (npm run demo). No son documentos reales.`),
+      demo && bkEl(t, { severity: `info`, variant: `outlined` }, raw?.__ejemplo ? `Ejemplo de cómo se vería el libro: tu libro de este período no tiene documentos, así que se muestran datos de demostración. No son documentos reales ni se envían al SENIAT.` : `Datos de demostración del servidor local (npm run demo). No son documentos reales.`),
       err ? bkEl(i, { message: err, onRetry: load }) : bkEl(f, { spacing: 2, sx: { minWidth: 0 } },
         cur?.period && bkEl(Fe, { period: cur.period, onClose: () => setClosing(!0) }),
         ie && withholdingAgent && libro === `COMPRAS` && bkEl(ke, { period: periodo }),

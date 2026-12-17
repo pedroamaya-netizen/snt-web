@@ -2,6 +2,182 @@ const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/jspdf.es.min-Cy
 import{r as e}from"./rolldown-runtime-hePW80VL.js";import{A as t,B as n,Cn as r,D as i,E as a,K as o,Q as s,X as c,jn as l,lt as u,nt as d,st as f}from"./useResource-Dqc0iPjj.js";import{a as p,c as m,n as h}from"./PageHeader-BC-_vTgJ.js";import{i as g,l as _,n as ee}from"./DataTableShell-EYJ5yqqX.js";import{r as v}from"./Skeleton-Daod7dgV.js";import{f as te,p as ne}from"./chunk-62JRHF6Z-FLvuof1D.js";import{t as y}from"./preload-helper-Czpn1I53.js";import{$t as re,Bt as b,Dr as ie,Gt as x,Ht as ae,Jt as S,Kt as C,Lt as w,P as oe,Qt as se,Rt as T,Ut as ce,Vt as E,Wt as le,Xt as ue,Yt as D,Zt as O,an as de,en as k,f as A,fr as j,g as M,gt as N,h as P,hr as F,in as fe,nn as I,o as L,on as pe,qt as me,rn as he,t as R,tn as z,vt as B,zt as V}from"./invoicingTokens-BavwB38w.js";import{At as ge,Ct as _e,St as ve,V as ye,Xt as H,dt as be,en as xe,lt as Se}from"./index-CVFu6HZY.js";import{t as U}from"./InfoOutlined-B2oeTrUj.js";import{t as W}from"./CheckCircleOutlineRounded-1RlpusVS.js";import{t as Ce}from"./FileDownloadOutlined-DpQ8WBA_.js";import{c as we,r as Te,s as Ee}from"./documentFiles-QzPnjgq6.js";import{t as G}from"./InvoicingDialog-RXMW3aja.js";var K=e(l(),1),q=r();function De({period:e,agentWithheld:t=0}){let r=e.estado===`CERRADO`&&e.declarado,i=r?e.declarado:e.resumen,a=z(e.periodo),o=C(i),l=b(t),f=k(e.periodo),[p,m]=(0,K.useState)(!1);return(0,q.jsxs)(u,{component:`aside`,"aria-label":r?`Lo que declaraste en ${f}`:`Lo que declaras en ${f}`,sx:{alignSelf:`start`,borderRadius:`16px`,border:`1px solid ${s[200]}`,bgcolor:`common.white`,boxShadow:d.card,overflow:`hidden`},children:[(0,q.jsxs)(u,{sx:{px:2,py:1.5,bgcolor:R.subtle,borderBottom:`1px solid ${c[100]}`},children:[(0,q.jsx)(u,{component:`h2`,sx:{m:0,fontSize:16,fontWeight:600,color:c[900]},children:r?`Lo que declaraste en ${f}`:`Lo que declaras en ${f}`}),(0,q.jsx)(u,{sx:{mt:`2px`,fontSize:12,lineHeight:`17px`,color:`text.secondary`},children:`Sale de tus dos libros y de lo que quedó a tu favor el mes anterior (Reglamento de la Ley del IVA, art. 72).`})]}),(0,q.jsxs)(u,{sx:{px:2,py:1.5,display:`flex`,flexDirection:`column`,gap:1.5},children:[(0,q.jsxs)(u,{sx:{borderRadius:`8px`,border:`1px solid ${R.totalBorder}`,bgcolor:R.totalBg,px:1.5,py:1.25},children:[(0,q.jsx)(u,{sx:{fontSize:11,fontWeight:700,letterSpacing:`0.04em`,color:R.totalText},children:`SALDO A PAGAR AL SENIAT`}),(0,q.jsx)(u,{"data-testid":`summary-saldo`,sx:{mt:`2px`,fontSize:20,fontWeight:800,color:c[900],fontVariantNumeric:`tabular-nums`},children:j(i.saldoAPagar)})]}),(0,q.jsx)(n,{variant:`text`,color:`secondary`,size:`small`,"aria-expanded":p,"aria-controls":`book-summary-calculation`,endIcon:(0,q.jsx)(H,{sx:{transform:p?`rotate(180deg)`:`none`,transition:`transform 0.2s`}}),onClick:()=>m(e=>!e),sx:{alignSelf:`flex-start`},children:p?`Ocultar el cálculo`:`Ver el cálculo`}),p&&(0,q.jsx)(u,{id:`book-summary-calculation`,sx:{display:`flex`,flexDirection:`column`,gap:1.5},children:de(i).map(e=>(0,q.jsxs)(u,{"data-testid":`summary-${e.key}`,sx:{display:`flex`,alignItems:`flex-start`,gap:1,...e.highlight&&{bgcolor:R.subtle,borderRadius:`8px`,px:1,py:.75}},children:[(0,q.jsxs)(u,{sx:{flex:1,minWidth:0},children:[(0,q.jsxs)(u,{sx:{fontSize:13,fontWeight:600,color:s[900]},children:[e.sign&&`${e.sign} `,e.label]}),e.hint&&(0,q.jsx)(u,{sx:{fontSize:11,lineHeight:`15px`,color:`text.secondary`},children:e.hint})]}),(0,q.jsx)(u,{sx:{fontSize:13,fontWeight:700,color:s[900],whiteSpace:`nowrap`,fontVariantNumeric:`tabular-nums`},children:j(e.value)})]},e.key))}),l&&(0,q.jsx)(u,{"data-testid":`summary-agent-withheld`,sx:{fontSize:12,color:`text.secondary`},children:l}),o.map(e=>(0,q.jsx)(u,{sx:{fontSize:12,color:`text.secondary`},children:e},e)),(0,q.jsx)(u,{sx:{fontSize:13,fontWeight:500,color:s[600]},children:r?`Cerraste ${a} el ${F(e.cerradoEl)}: es lo que quedó guardado como declarado.`:`Aún no declaras ${a}: así quedaría tu declaración con lo que hay hoy en los libros.`}),r&&e.requiereSustitutiva&&(0,q.jsxs)(u,{sx:{fontSize:12,color:R.danger},children:[`Con lo registrado después del cierre, hoy los libros dan un saldo de `,j(e.resumen.saldoAPagar),`: presenta una declaración sustitutiva.`]})]})]})}function Oe({rif:e,period:r,onClose:i,onClosed:o}){let[s,c]=(0,K.useState)(!1),[l,d]=(0,K.useState)(null),f=z(r.periodo),p=r.resumen;return(0,q.jsxs)(G,{title:`Cerrar el período ${f}`,onClose:s?()=>void 0:i,actions:(0,q.jsxs)(q.Fragment,{children:[(0,q.jsx)(n,{variant:`outlined`,color:`secondary`,onClick:i,disabled:s,children:`Cancelar`}),(0,q.jsx)(n,{variant:`contained`,color:`secondary`,onClick:async()=>{c(!0),d(null);try{o(await L(e,r.periodo))}catch(e){d(e instanceof a?e.message:`No se pudo cerrar el período.`),c(!1)}},loading:s,children:`Cerrar el período`})]}),children:[(0,q.jsx)(u,{component:`p`,sx:{m:0,mb:1},children:`Queda guardado lo que dicen los libros hoy, que es lo que declaras:`}),(0,q.jsxs)(u,{"data-testid":`close-summary`,sx:{display:`flex`,flexDirection:`column`,gap:`2px`,mb:1},children:[(0,q.jsxs)(`span`,{children:[`Débito fiscal: `,(0,q.jsx)(`strong`,{children:j(p.debitoFiscal)})]}),(0,q.jsxs)(`span`,{children:[`Crédito fiscal: `,(0,q.jsx)(`strong`,{children:j(p.creditoFiscal)})]}),(0,q.jsxs)(`span`,{children:[`Crédito a favor del mes anterior: `,(0,q.jsx)(`strong`,{children:j(p.creditoMesAnterior)})]}),(0,q.jsxs)(`span`,{children:[`Retenciones descontadas: `,(0,q.jsx)(`strong`,{children:j(p.retencionesDescontadas)})]}),(0,q.jsxs)(`span`,{children:[`A pagar: `,(0,q.jsx)(`strong`,{children:j(p.saldoAPagar)})]})]}),(0,q.jsxs)(u,{component:`p`,sx:{m:0},children:[`Si después se registra algo de `,f,` (una factura de contingencia), se marcará y habrá que presentar una declaración sustitutiva.`]}),l&&(0,q.jsx)(t,{severity:`error`,sx:{mt:1.5},children:l})]})}function ke({period:e}){let[r,i]=(0,K.useState)(1),[o,l]=(0,K.useState)(!1),[p,h]=(0,K.useState)(null),g=async()=>{l(!0),h(null);try{let t=await A(e,r===0?void 0:r);Te(t.content,t.fileName)}catch(e){h(e instanceof a?e.message:`No se pudo descargar el archivo de retenciones.`)}finally{l(!1)}};return(0,q.jsxs)(u,{component:`section`,"aria-label":`Retenciones de IVA para declarar`,sx:{p:`14px 16px`,borderRadius:`16px`,border:`1px solid ${s[200]}`,bgcolor:`common.white`,boxShadow:d.card},children:[(0,q.jsxs)(u,{component:`h2`,sx:{m:0,fontSize:15,fontWeight:600,color:c[900]},children:[`Retenciones de IVA para declarar · `,I(e)]}),(0,q.jsx)(u,{sx:{mt:`2px`,fontSize:13,color:`text.secondary`},children:`El archivo TXT con los comprobantes que emitiste, para cargarlo en la declaración de retenciones de IVA (forma 35).`}),(0,q.jsxs)(f,{direction:`row`,sx:{mt:1.5,flexWrap:`wrap`,gap:1,alignItems:`center`},children:[(0,q.jsx)(m,{select:!0,size:`small`,label:`Período del archivo`,value:r,onChange:e=>i(Number(e.target.value)),sx:{width:260},children:N.map(e=>(0,q.jsx)(v,{value:e.value,children:e.label},e.value))}),(0,q.jsx)(n,{variant:`contained`,color:`secondary`,startIcon:(0,q.jsx)(Ce,{}),loading:o,disabled:o,onClick:()=>void g(),children:`Descargar TXT`})]}),(0,q.jsx)(t,{severity:`info`,variant:`outlined`,sx:{mt:1.5},children:B}),p&&(0,q.jsx)(t,{severity:`error`,sx:{mt:1.5},children:p})]})}
 function $({tone:e,title:t,children:n}){let r={warning:{border:R.warningBorder,bg:R.warningBg,color:R.warning,Icon:p},info:{border:c[100],bg:R.infoBg,color:R.info,Icon:U},success:{border:R.successBorder,bg:R.successBg,color:R.success,Icon:W}}[e],{Icon:i}=r;return(0,q.jsxs)(u,{component:`section`,"aria-label":t,sx:{display:`flex`,gap:1.5,p:`14px 16px`,borderRadius:`16px`,border:`1px solid ${r.border}`,bgcolor:r.bg},children:[(0,q.jsx)(i,{sx:{fontSize:20,color:r.color,mt:`2px`}}),(0,q.jsxs)(u,{sx:{minWidth:0},children:[(0,q.jsx)(u,{sx:{fontSize:14,fontWeight:600,color:s[900]},children:t}),n]})]})}function Fe({period:e,onClose:t}){let r=I(e.periodo),i=F(e.cerradoEl);if(e.estado===`CERRADO`){if(x(e)){let t=e.declarado??e.resumen,n=e.posterioresAlCierre,r=n===1?`Entró un asiento`:`Entraron ${S(n)}`;return(0,q.jsx)($,{tone:`warning`,title:`Ya no coincide con lo declarado`,children:(0,q.jsxs)(u,{sx:{fontSize:13,color:R.warning,mt:`2px`},children:[r,` después del cierre del `,i,`. Declaraste `,j(t.saldoAPagar),` a pagar y ahora los libros dan`,` `,j(e.resumen.saldoAPagar),`. Presenta una declaración sustitutiva.`]})})}return(0,q.jsx)($,{tone:`success`,title:`${r} está cerrado`,children:(0,q.jsxs)(u,{sx:{fontSize:13,color:R.success,mt:`2px`},children:[`Lo cerraste el `,i,`. Coincide con lo declarado.`]})})}return e.terminado?(0,q.jsxs)($,{tone:`warning`,title:`${r} terminó y sigue abierto`,children:[(0,q.jsx)(u,{sx:{fontSize:13,color:R.warning,mt:`2px`},children:`Ciérralo cuando declares el IVA. Antes, revisa que estén las facturas de contingencia.`}),(0,q.jsx)(n,{variant:`contained`,color:`secondary`,size:`small`,sx:{mt:1.25},onClick:t,children:`Cerrar el mes`})]}):(0,q.jsx)($,{tone:`info`,title:`Mes en curso`,children:(0,q.jsx)(u,{sx:{fontSize:13,color:R.info,mt:`2px`},children:`El libro se arma solo con cada factura, nota y retención. Al terminar el mes, lo revisas, declaras y cierras.`})})}
 import{t as bkSubRow}from"./DataTableShell-EYJ5yqqX.js";
+(() => {
+// Datos de demostración para /api/invoicing/books/{sales,purchases}.
+// Solo se usan con `npm run demo`. Los totales y el resumen se calculan a partir de los renglones
+// para que todo cuadre como lo haría el backend.
+//
+// Campos que el backend real todavía NO envía por renglón y que el prototipo propone (ver README):
+//   ventas:  contribuyente (bool), exportacion (monto), tipoDocumento ('FAC'|'ND'|'NC'|'RZ'),
+//            numeroReporteZ, facturaDesde, facturaHasta
+//   compras: tipoDocumento ('FAC'|'ND'|'NC'|'IMP'), importacion (bool), numeroPlanillaImportacion,
+//            sinDerechoCredito (monto)
+
+const r2 = n => Math.round(n * 100) / 100;
+// Redondea a 2 decimales todos los números de un objeto (recorre objetos y listas; deja intactos textos, null, etc.).
+const fix = o => Array.isArray(o) ? o.map(fix)
+  : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fix(v)]))
+  : typeof o === 'number' ? r2(o) : o;
+const TT = {
+  '01': { codigo: '01', descripcion: 'Registro' },
+  '02': { codigo: '02', descripcion: 'Complemento' },
+  '03': { codigo: '03', descripcion: 'Anulación' },
+  '04': { codigo: '04', descripcion: 'Ajuste' },
+};
+
+// Cada documento: datos comunes + líneas por alícuota. Montos SIEMPRE positivos (el signo lo pone el tipo).
+const SALES = [
+  { dia: 3, tipo: 'FAC', num: '00000001', control: '00-00000001', rif: 'J401234567', nombre: 'Distribuidora Ávila, C.A.', contribuyente: true,
+    ret: { num: '20261100000012', dia: 5, monto: 120 }, lineas: [{ alic: 16, base: 1000 }] },
+  { dia: 5, tipo: 'FAC', num: '00000002', control: '00-00000002', rif: '-1', nombre: 'Consumidor final', contribuyente: false,
+    exentas: 50, lineas: [{ alic: 16, base: 200 }] },
+  { dia: 8, tipo: 'FAC', num: '00000003', control: '00-00000003', rif: 'J309876543', nombre: 'Joyería Caracas, C.A.', contribuyente: true,
+    lineas: [{ alic: 31, base: 500 }] },
+  { dia: 10, tipo: 'FAC', num: '00000004', control: '00-00000004', rif: 'V123456789', nombre: 'María Pérez', contribuyente: false,
+    lineas: [{ alic: 8, base: 300 }] },
+  { dia: 12, tipo: 'NC', num: '00000001', control: '00-00000005', afecta: '00000001', tt: '04', rif: 'J401234567', nombre: 'Distribuidora Ávila, C.A.', contribuyente: true,
+    lineas: [{ alic: 16, base: 100 }] },
+  { dia: 15, tipo: 'ND', num: '00000001', control: '00-00000006', afecta: '00000004', rif: 'V123456789', nombre: 'María Pérez', contribuyente: false,
+    lineas: [{ alic: 16, base: 50 }] },
+  { dia: 20, tipo: 'FAC', num: '00000005', control: '00-00000007', rif: 'J298765432', nombre: 'Andes Trading LLC (exportación)', contribuyente: true,
+    exportacion: 2000, lineas: [] },
+  { dia: 25, tipo: 'FAC', num: '00000006', control: '00-00000008', rif: 'J501112223', nombre: 'Servicios Integrales Delta, C.A.', contribuyente: true,
+    exentas: 20, ret: { num: '20261100000031', dia: 27, monto: 54 }, lineas: [{ alic: 16, base: 400 }, { alic: 8, base: 100 }] },
+  { dia: 30, tipo: 'RZ', num: '0045', rif: '', nombre: 'Consumidor final (Reporte Z)', contribuyente: false,
+    z: { desde: '00000101', hasta: '00000180' }, exentas: 80, lineas: [{ alic: 16, base: 1500 }] },
+];
+
+const PURCHASES = [
+  { dia: 2, tipo: 'FAC', num: 'A-000123', control: '00-00012345', rif: 'J299998881', nombre: 'Papelería Central, C.A.',
+    ret: { num: '20261100000001', dia: 4, monto: 30 }, lineas: [{ alic: 16, base: 250 }] },
+  { dia: 6, tipo: 'IMP', num: 'C-2026-00456', rif: 'G200003030', nombre: 'Aduana Principal de La Guaira', importacion: true,
+    lineas: [{ alic: 16, base: 3000 }] },
+  { dia: 9, tipo: 'FAC', num: 'B-000045', control: '00-00067890', rif: 'J312345678', nombre: 'Electro Hogar, C.A.',
+    exentas: 120, lineas: [{ alic: 16, base: 800 }] },
+  { dia: 14, tipo: 'NC', num: 'NC-000010', control: '00-00067901', afecta: 'B-000045', tt: '04', rif: 'J312345678', nombre: 'Electro Hogar, C.A.',
+    lineas: [{ alic: 16, base: 100 }] },
+  { dia: 18, tipo: 'FAC', num: '000789', control: '00-00000789', rif: 'V155556660', nombre: 'Taller Mecánico Rodríguez',
+    sinDerecho: 450, lineas: [] },
+  { dia: 22, tipo: 'ND', num: 'ND-000003', control: '00-00012399', afecta: 'A-000123', rif: 'J299998881', nombre: 'Papelería Central, C.A.',
+    lineas: [{ alic: 16, base: 50 }] },
+  { dia: 27, tipo: 'FAC', num: '0001122', control: '00-00001122', rif: 'J407778889', nombre: 'Licores del Este, C.A.',
+    ret: { num: '20261100000002', dia: 28, monto: 139.5 }, lineas: [{ alic: 31, base: 600 }] },
+];
+
+const fecha = (periodo, dia) => `${periodo.slice(0, 4)}-${periodo.slice(4)}-${String(dia).padStart(2, '0')}`;
+const sign = tipo => (tipo === 'NC' ? -1 : 1);
+
+function salesRows(periodo) {
+  const rows = [];
+  SALES.forEach((d, i) => {
+    const docId = `demo-v-${i + 1}`;
+    const extra = { exentas: d.exentas ?? 0, exportacion: d.exportacion ?? 0, ret: d.ret?.monto ?? 0 };
+    const lineas = d.lineas.length ? d.lineas : [{ alic: null, base: 0 }];
+    lineas.forEach((l, j) => {
+      const impuesto = l.alic ? r2(l.base * l.alic / 100) : 0;
+      const first = j === 0;
+      const exentas = first ? extra.exentas : 0, exportacion = first ? extra.exportacion : 0;
+      rows.push({
+        numeroOperacion: i + 1, documentoId: docId, fecha: fecha(periodo, d.dia), rif: d.rif, nombre: d.nombre,
+        tipoDocumento: d.tipo, contribuyente: d.contribuyente,
+        numeroFactura: d.tipo === 'FAC' ? d.num : null, numeroNotaCredito: d.tipo === 'NC' ? d.num : null,
+        numeroNotaDebito: d.tipo === 'ND' ? d.num : null, numeroReporteZ: d.tipo === 'RZ' ? d.num : null,
+        facturaDesde: d.z?.desde ?? null, facturaHasta: d.z?.hasta ?? null,
+        numeroControl: d.control ?? null, numeroDocumentoAfectado: d.afecta ?? null, tipoTransaccion: TT[d.tt ?? '01'],
+        totalVentasConIva: r2(l.base + impuesto + exentas + exportacion), exentas, exoneradasNoSujetas: 0, exportacion,
+        baseImponible: l.base, alicuota: l.alic, impuesto,
+        ivaRetenido: first ? extra.ret : 0,
+        numeroComprobanteRetencion: d.ret?.num ?? null, fechaComprobanteRetencion: d.ret ? fecha(periodo, d.ret.dia) : null,
+      });
+    });
+  });
+  return rows;
+}
+
+function purchaseRows(periodo) {
+  const rows = [];
+  PURCHASES.forEach((d, i) => {
+    const docId = `demo-c-${i + 1}`;
+    const lineas = d.lineas.length ? d.lineas : [{ alic: null, base: 0 }];
+    lineas.forEach((l, j) => {
+      const impuesto = l.alic ? r2(l.base * l.alic / 100) : 0;
+      const first = j === 0;
+      const exentas = first ? d.exentas ?? 0 : 0, sinDerecho = first ? d.sinDerecho ?? 0 : 0;
+      rows.push({
+        numeroOperacion: i + 1, documentoId: docId, fecha: fecha(periodo, d.dia), rif: d.rif, nombre: d.nombre,
+        tipoDocumento: d.tipo, importacion: !!d.importacion, numeroPlanillaImportacion: d.importacion ? d.num : null,
+        numeroFactura: ['FAC', 'IMP'].includes(d.tipo) ? d.num : null, numeroNotaCredito: d.tipo === 'NC' ? d.num : null,
+        numeroNotaDebito: d.tipo === 'ND' ? d.num : null,
+        numeroControl: d.control ?? null, numeroDocumentoAfectado: d.afecta ?? null, tipoTransaccion: TT[d.tt ?? '01'],
+        totalComprasConIva: r2(l.base + impuesto + exentas + sinDerecho), exentas, exoneradas: 0, noSujetas: 0,
+        sinDerechoCredito: sinDerecho, baseImponible: l.base, alicuota: l.alic, impuesto,
+        ivaRetenido: first ? d.ret?.monto ?? 0 : 0,
+        numeroComprobanteRetencion: d.ret?.num ?? null, fechaAplicacionRetencion: d.ret ? fecha(periodo, d.ret.dia) : null,
+      });
+    });
+  });
+  return rows;
+}
+
+const tipoDe = r => r.tipoDocumento;
+const etiqueta = p => {
+  const m = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  return `${m[Number(p.slice(4)) - 1]} - ${p.slice(0, 4)}`;
+};
+
+function salesBook(rif, periodo) {
+  const renglones = salesRows(periodo);
+  const grupo = () => ({ exentas: 0, exoneradasNoSujetas: 0, baseImponible: 0, impuesto: 0 });
+  const tot = { totalVentasConIva: 0, contribuyente: grupo(), noContribuyente: grupo(), exportaciones: 0, ivaRetenido: 0 };
+  const alic = { 16: [0, 0], 8: [0, 0], 31: [0, 0] };
+  for (const r of renglones) {
+    const s = sign(tipoDe(r));
+    const g = r.contribuyente ? tot.contribuyente : tot.noContribuyente;
+    tot.totalVentasConIva += s * r.totalVentasConIva;
+    g.exentas += s * r.exentas; g.baseImponible += s * r.baseImponible; g.impuesto += s * r.impuesto;
+    tot.exportaciones += s * r.exportacion; tot.ivaRetenido += r.ivaRetenido;
+    if (r.alicuota) { alic[r.alicuota][0] += s * r.baseImponible; alic[r.alicuota][1] += s * r.impuesto; }
+  }
+  const par = a => ({ baseImponible: r2(a[0]), debitoFiscal: r2(a[1]) });
+  return fix({
+    rif, nombre: null, periodo: { codigo: periodo, etiqueta: etiqueta(periodo) }, emitidoEl: new Date().toISOString(),
+    documentos: SALES.length, renglones, totales: tot,
+    resumen: {
+      ventasInternasNoGravadas: tot.contribuyente.exentas + tot.noContribuyente.exentas,
+      ventasExportacion: tot.exportaciones,
+      alicuotaGeneral: par(alic[16]), alicuotaReducida: par(alic[8]), alicuotaGeneralAdicional: par(alic[31]),
+      debitoFiscalTotal: alic[16][1] + alic[8][1] + alic[31][1], ivaRetenido: tot.ivaRetenido, ajusteDebitosAnteriores: 0,
+    },
+  });
+}
+
+function purchaseBook(rif, periodo) {
+  const renglones = purchaseRows(periodo);
+  const tot = { totalComprasConIva: 0, comprasSinDerechoCredito: 0, exentas: 0, exoneradas: 0, noSujetas: 0, baseImponible: 0, impuesto: 0, ivaRetenido: 0 };
+  const imp = { 16: [0, 0], 8: [0, 0], 31: [0, 0] }, int = { 16: [0, 0], 8: [0, 0], 31: [0, 0] };
+  for (const r of renglones) {
+    const s = sign(tipoDe(r));
+    tot.totalComprasConIva += s * r.totalComprasConIva; tot.comprasSinDerechoCredito += s * r.sinDerechoCredito;
+    tot.exentas += s * r.exentas; tot.baseImponible += s * r.baseImponible; tot.impuesto += s * r.impuesto; tot.ivaRetenido += r.ivaRetenido;
+    if (r.alicuota) { const t = r.importacion ? imp : int; t[r.alicuota][0] += s * r.baseImponible; t[r.alicuota][1] += s * r.impuesto; }
+  }
+  const par = a => ({ baseImponible: r2(a[0]), creditoFiscal: r2(a[1]) });
+  const credito = [imp, int].reduce((s, t) => s + t[16][1] + t[8][1] + t[31][1], 0);
+  return fix({
+    rif, nombre: null, periodo: { codigo: periodo, etiqueta: etiqueta(periodo) }, emitidoEl: new Date().toISOString(),
+    documentos: PURCHASES.length, renglones, totales: tot,
+    resumen: {
+      importacionGeneral: par(imp[16]), importacionGeneralAdicional: par(imp[31]), importacionReducida: par(imp[8]), importacionExentasExoneradas: 0,
+      internasGeneral: par(int[16]), internasGeneralAdicional: par(int[31]), internasReducida: par(int[8]),
+      internasExentas: tot.exentas, exoneradas: 0, noSujetas: 0, sinDerechoCredito: tot.comprasSinDerechoCredito,
+      totalGeneral: tot.totalComprasConIva, creditosTotalmenteDeducibles: credito, creditosParcialmenteDeducibles: 0,
+      totalCreditosDeducibles: credito, ivaRetenidoVendedor: tot.ivaRetenido, ivaRetenidoImportacion: 0, ajusteCreditosAnteriores: 0,
+    },
+  });
+}
+
+window.__sntDemoBooks = { salesBook, purchaseBook };
+})();
 /* =============================================================================
  * PROTOTIPO · Libros de Compras y Ventas (Reglamento General de la Ley del IVA,
  * arts. 70-78; Providencias SNAT/2011/0071 y SNAT/2015/0049).
@@ -48,11 +224,24 @@ function bkRif(rif) {
 async function bkFetch(libro, periodo, signal) {
   const base = (window.__ENV__ && window.__ENV__.API_URL) || ``;
   const path = libro === `VENTAS` ? `sales` : `purchases`;
-  const res = await fetch(`${base}/api/invoicing/books/${path}?periodo=${encodeURIComponent(periodo)}`, {
-    credentials: `include`, headers: { Accept: `application/json` }, signal,
-  });
-  if (!res.ok) throw new Error(libro === `VENTAS` ? `No se pudo consultar tu libro de ventas.` : `No se pudo consultar tu libro de compras.`);
-  const body = await res.json();
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && localStorage.getItem(`snt.sim.forzar`) !== `1`; // «forzar»: solo para probarlo en localhost
+  const msg = libro === `VENTAS` ? `No se pudo consultar tu libro de ventas.` : `No se pudo consultar tu libro de compras.`;
+  let res = null, body = null;
+  try {
+    res = await fetch(`${base}/api/invoicing/books/${path}?periodo=${encodeURIComponent(periodo)}`, {
+      credentials: `include`, headers: { Accept: `application/json` }, signal,
+    });
+    if (res.ok) body = await res.json();
+  } catch (e) { if (e && e.name === `AbortError`) throw e; }
+  // Fuera de localhost (Vercel / GitHub) el servidor de demostración no existe y el backend real suele devolver el libro vacío:
+  // para poder ver cómo queda el libro se muestra un ejemplo (mock/books.mjs, incrustado en el navegador), claramente marcado.
+  const sinSesion = res && (res.status === 401 || res.status === 403);
+  const vacio = !body || !(body.renglones && body.renglones.length);
+  if (!local && vacio && !sinSesion && window.__sntDemoBooks) {
+    const ej = libro === `VENTAS` ? window.__sntDemoBooks.salesBook(body?.rif ?? ``, periodo) : window.__sntDemoBooks.purchaseBook(body?.rif ?? ``, periodo);
+    return { ...ej, __demo: true, __ejemplo: true };
+  }
+  if (!body) throw new Error(msg);
   return { ...body, __demo: res.headers.get(`x-demo-data`) === `1` };
 }
 
@@ -582,7 +771,7 @@ function BooksProto() {
       bkEl(u, { role: `group`, 'aria-label': `Libro`, sx: { display: `inline-flex`, alignSelf: `flex-start` } },
         bkEl(xe, { options: [{ value: `VENTAS`, label: tabLabel(`VENTAS`) }, { value: `COMPRAS`, label: tabLabel(`COMPRAS`) }], value: libro,
           onChange: x => x !== libro && nav(Se(x === `VENTAS` ? `ventas` : `compras`, periodo)) })),
-      demo && bkEl(t, { severity: `info`, variant: `outlined` }, `Datos de demostración del servidor local (npm run demo). No son documentos reales.`),
+      demo && bkEl(t, { severity: `info`, variant: `outlined` }, raw?.__ejemplo ? `Ejemplo de cómo se vería el libro: tu libro de este período no tiene documentos, así que se muestran datos de demostración. No son documentos reales ni se envían al SENIAT.` : `Datos de demostración del servidor local (npm run demo). No son documentos reales.`),
       err ? bkEl(i, { message: err, onRetry: load }) : bkEl(f, { spacing: 2, sx: { minWidth: 0 } },
         cur?.period && bkEl(Fe, { period: cur.period, onClose: () => setClosing(!0) }),
         ie && withholdingAgent && libro === `COMPRAS` && bkEl(ke, { period: periodo }),
