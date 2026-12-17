@@ -1,0 +1,169 @@
+SENIATAPP · PRUEBA DE DISEÑO (snt-app-prueba)
+Resumen de lo implementado · 17/12/2026
+
+Repositorio: https://github.com/pedroamaya-netizen/snt-app-v2  (rama main, último commit 7b3599a)
+Sitio:       https://snt-app-v2.vercel.app
+Local:       npm start  ->  http://localhost:5300     (Node 22 o superior; sin dependencias ni compilación)
+Pruebas:     npm test   ->  84 pruebas, todas pasan
+Zip:         snt-app-prueba_2026-12-17.zip  (70 archivos, sin node_modules ni .git; versión del commit 7b3599a)
+
+ES UNA DEMOSTRACIÓN. Nada llega a un servidor: el ingreso acepta cualquier usuario y clave, la firma, el escáner QR,
+los códigos de verificación y la biometría son simulados, y los datos viven solo en el navegador de cada persona.
+
+
+1. QUÉ ES
+-----------------------------------------------------------------------------------------------------------------
+Prototipo móvil de SeniatApp en HTML + módulos JavaScript (sin build). Toma la funcionalidad ya trabajada en la
+versión web (snt-web) y la reorganiza para el teléfono, con la estructura de la app oficial. Conserva la paleta
+SENIAT (azul #0F2A5E / #3158B8 y amarillo #FFC60A) y usa el logo oficial.
+
+
+2. ESTRUCTURA DE NAVEGACIÓN
+-----------------------------------------------------------------------------------------------------------------
+Cabecera fija (en todas las pantallas):  logo · Escáner QR · Notificaciones (con contador) · Avatar (abre Perfil)
+Barra inferior:                           Inicio · Cartelera · Facturar · Servicios · Perfil
+(La misma barra para personas naturales y jurídicas: las naturales también facturan.)
+
+INICIO        Próximo pago (rojo si hay algo vencido), accesos rápidos (Mi RIF, Cartelera, Calendario, Facturar),
+              pendientes (despachos por facturar, proformas por convertir, compras sin retención), últimos documentos.
+CARTELERA     Cartelera fiscal con tres segmentos: Por pagar (vencidas primero, prioridad Alta/Media/Baja y días que
+              faltan) · Calendario (fechas de IVA e ISLR por mes, la próxima resaltada) · Pagadas (últimos 30 días).
+              Las fechas son referenciales: el calendario oficial por terminal lo publica el SENIAT.
+FACTURAR      Nueva factura / Proforma, y la lista Emitidos | Recibidos con búsqueda y filtros.
+SERVICIOS     Órdenes y guías de despacho · Comprobantes de retención · Libros de compra y venta · Catálogo ·
+              Contingencia (deshabilitada, "Próximamente") · Verificar una factura (abre el escáner).
+PERFIL        Ver sección 4.
+
+
+3. FACTURACIÓN Y MÓDULOS FISCALES (paridad con la web)
+-----------------------------------------------------------------------------------------------------------------
+- Nueva factura en 3 pasos (cliente, ítems, pago y firma): progreso segmentado, "Paso x de 3", línea "Falta…/Todo listo…"
+  sobre el botón, V preseleccionada, regla de contribuyente/no contribuyente según el padrón, alícuotas, "Otro ítem",
+  precios siempre sin IVA, selector de cantidad (− cantidad +), pago mixto con varias divisas (USD, EUR, CNY, TRY, RUB)
+  con la tasa BCV, borrador, proforma, firma con PIN o firma simulada de la app.
+- Tipo de contribuyente (Ordinario / Especial / Formal): gobierna IGTF (3 % solo para Especial sobre lo pagado en
+  divisas) y la leyenda legal del Formal. Solo lectura en la pantalla; el selector queda en "Herramientas de demostración".
+- Documentos emitidos y recibidos, detalle, notas de crédito y de débito, conversión de proforma a factura.
+- Órdenes y guías de despacho (Providencia SNAT/2011/0071): nueva, detalle, entregada, anular, facturar con las mismas
+  líneas, PDF/XML. Núcleo de reglas idéntico al de snt-web (src/lib/despacho-core.js).
+- Comprobantes de retención IVA e ISLR, con cálculo (75 % / 100 %, sustraendo) y número de 14 dígitos.
+- Libros de compra y venta, Reporte X, Mi RIF (credencial, copiar, compartir, imprimir, actualizar), Catálogo.
+
+
+4. PERFIL (estructura de la app oficial + nombres y lógica de la web)
+-----------------------------------------------------------------------------------------------------------------
+Tarjeta de identidad: iniciales, nombre, RIF, "Identidad verificada", lápiz.
+ADMINISTRACIÓN DEL PERFIL  (igual que la web)
+  - Actualizar información: correo y teléfonos con código de 6 dígitos y espera de 48 h entre cambios; domicilios
+    (fiscal en solo lectura + otras direcciones: agregar, editar, eliminar con confirmación).
+  - Personas autorizadas (cuenta jurídica)  /  Mis empresas (cuenta natural): son excluyentes.
+      Personas autorizadas: lista, invitar por cédula y rol (Autorizado / Representante legal), quitar acceso.
+      Mis empresas: lista, vincular otra empresa por RIF y rol (queda Pendiente), salir de una empresa.
+  - Cambio de clave (con reglas: 8 caracteres, mayúscula, número).
+MI CUENTA                 Datos personales y RIF:
+                            - Credencial del RIF como la de la app oficial: panel azul con luz de esquina y las tres S del
+                              logo SENIAT, RIF sin guiones, nombre del titular y fecha de emisión del comprobante.
+                            - Razón social y tipo de contribuyente, domicilio fiscal, Copiar RIF, Compartir, Imprimir
+                              (la credencial imprime con sus colores) y nota de autenticidad.
+                            - ACTUALIZAR RIF en 3 pasos: 1 Datos actuales (solo lectura) -> 2 Modificaciones (domicilio
+                              fiscal nuevo, mínimo 10 caracteres y distinto al actual) -> 3 Confirmación (domicilio actual y
+                              nuevo). Al confirmar se aplica de inmediato (no queda solicitud pendiente) y se muestra el
+                              resultado con el antes y el ahora. Solo cambia el domicilio fiscal: el RIF, el nombre y el tipo
+                              de contribuyente los asigna el SENIAT. También se llega desde Perfil -> Domicilios.
+SEGURIDAD EN EL TELÉFONO  Dispositivos y sesiones (aviso "¿Fuiste tú?", cerrar sesiones) · Autenticación biométrica (simulada).
+COMUNICACIÓN              Preferencias de notificaciones (4 interruptores; la campana los respeta).
+SOPORTE                   Centro de ayuda (13 preguntas + buscador) · Ayuda y soporte (llamar al 0800-SENIAT-1,
+                          Oficinas del SENIAT con 5 sedes y "Cómo llegar") · Términos y privacidad (5 secciones).
+Cerrar sesión, y al final "Herramientas de demostración" (plegado): simular tipo de contribuyente, reiniciar datos.
+
+
+5. VENTAJAS PENSADAS PARA EL MÓVIL
+-----------------------------------------------------------------------------------------------------------------
+- Pendientes unificados en Inicio (pagos, despachos, proformas y compras en una sola lista).
+- Escáner QR de acceso rápido en la cabecera (leer el RIF de un cliente o verificar una factura; simulado, sin cámara).
+- Notificaciones derivadas del estado de la app, con contador y preferencias.
+- Facturar a un toque desde la barra inferior.
+
+
+6. DETALLES DE DISEÑO Y COMPORTAMIENTO
+-----------------------------------------------------------------------------------------------------------------
+- Títulos y etiquetas más livianos; botones de una sola línea (excepto "Firmar y emitir", de dos); botón de atrás solo
+  con icono; flechas de fila separadas del borde; iconos con el mismo trazo y tamaño.
+- Pestaña activa con una píldora suave detrás, iconos finos.
+- Flecha de atrás contextual: los detalles vuelven a donde se vino; los asistentes completados no se repiten.
+- Barra de desplazamiento superpuesta como en la app oficial de escritorio/web: aparece al mover (8 px), se agranda con
+  el cursor (12 px) y se desvanece a los 600 ms. No existe en pantallas táctiles.
+- Línea fina bajo la cabecera solo cuando hay desplazamiento.
+- Movimiento reducido respetado; objetivos táctiles de al menos 44 px.
+- Selector de datos de desarrollo (solo en localhost, abajo a la izquierda): Demo, Peor caso, Vacío, Uno, 1.000.
+
+
+7. PARIDAD WEB <-> APP
+-----------------------------------------------------------------------------------------------------------------
+Regla: los nombres de menú son los de la web; la web gana en facturación. Toda función nueva o quitada en la web se anota
+en docs/paridad.json en el mismo cambio. Las pruebas test/paridad.test.mjs y test/rutas.test.mjs fallan si una ruta de
+la app no está en el registro (o al revés) o si algún enlace apunta a una ruta que no existe.
+Estados del registro: igual · adaptada · solo-app · pendiente · quitada-en-web.
+Quitado en la web el 16/12 y por tanto ausente aquí: "Mis perfiles de facturación" y la tarjeta "Despacho de la mercancía"
+en el detalle de la factura.
+
+
+8. PENDIENTES Y DECISIONES ABIERTAS
+-----------------------------------------------------------------------------------------------------------------
+POR CONFIRMAR CON LA WEB
+ - Actualizar RIF: el flujo sigue el de la app oficial (/perfil/rif/actualizar); falta confirmar si la web ofrece el mismo.
+   Con cuenta de empresa la app oficial exige el permiso de administrar los datos de la empresa: aquí solo se avisa, no se bloquea.
+ - Código QR de verificación de la credencial del RIF: el espacio existe pero la demo no genera la dirección de verificación.
+ - Contenido de las pantallas Actualizar información, Mis empresas y Personas autorizadas: la web tiene las rutas
+   (/profile/update-information, /my-companies, /authorized-people) pero no conocemos sus campos. Hay una versión básica.
+ - Rutas de la web para Catálogo, Mi RIF, Cartelera y Calendario: en blanco en el registro.
+DECISIÓN PARA LOS LÍDERES
+ - Cambio de clave en cuenta de empresa: la web lo muestra; la app oficial lo bloquea (el servidor responde 403).
+   Aquí está habilitado, como la web.
+ - Calendario: hoy es una lista por meses. Alternativa propuesta: cuadrícula mensual con puntos en los días con
+   vencimiento y la lista del mes debajo. Queda a discusión.
+SIN HACER
+ - Estado de cuenta (necesita datos reales de deudas y pagos), Cobrar con QR, búsqueda global,
+   Aprende en un minuto (videos: sin URLs), chat, reportes y asesor tributario (apagados en la app oficial).
+ - Recuperar mis datos, Activar cuenta y Personas y accesos como flujos completos: el Centro de ayuda los menciona
+   (preguntas 4, 5, 10, 11 y 12) pero el prototipo aún no tiene esas pantallas.
+TEXTOS Y DATOS QUE REQUIEREN APROBACIÓN
+ - Términos y privacidad es texto de ejemplo del prototipo oficial: falta el texto aprobado por el área legal.
+ - Las direcciones de las oficinas salen de directorios públicos y hay que confirmarlas con el SENIAT. San Cristóbal y
+   Barcelona solo traen ciudad y estado.
+ - Los nombres y cédulas de las listas de demostración (personas autorizadas, empresas) son inventados.
+ - El calendario de IVA/ISLR es referencial (IVA el día 15 de cada mes o el siguiente hábil).
+
+
+9. CONTENIDO DEL ZIP
+-----------------------------------------------------------------------------------------------------------------
+index.html, server.mjs, package.json, vercel.json, README.md
+src/app.js            enrutador, cabecera, barra inferior, hojas, eventos
+src/ui.js             iconos y utilidades de interfaz
+src/views/rif.js      credencial del RIF y flujo Actualizar RIF
+src/scrollbar.js      barra de desplazamiento superpuesta
+src/styles.css, mod-despacho.css, mod-retencion.css, mod-compras.css
+src/views/            pantallas (inicio, cartelera, facturar, emitidas, recibidos, notas, despachos*, retenciones,
+                      libros, catalogo, rif, servicios, perfil, ayuda, notificaciones, escaner, login)
+src/lib/              lógica: fiscal, store, cartelera, notificaciones, cuenta, despachos, retenciones, compras, libros,
+                      directorio, firma, bcv, despacho-core
+src/assets/           logo oficial de SENIAT
+docs/paridad.json     registro de paridad web <-> app
+scripts/              generadores (tasas BCV y núcleo de despacho)
+test/                 84 pruebas (node --test)
+El zip no incluye código fuente de la app Dart: solo el logo oficial y textos entregados para este prototipo.
+
+REVISIÓN CON DATOS EXTREMOS (perfil «Peor caso»): se corrigieron fallos que solo aparecían con nombres, montos y direcciones largos:
+ - Chips del tipo de documento (V E J G P): una regla genérica anulaba su cuadrícula de 5 columnas.
+ - Campo de correo: no tenía el estilo común de los campos.
+ - Filas etiqueta/valor: la etiqueta («Razón social») ya no se parte letra a letra; el valor largo se ajusta dentro de la tarjeta.
+ - Reporte X: cifras de 13 dígitos en una sola línea («Bs.» pasa al encabezado) y desglose 16 % + 15 % en su propia fila.
+ - «Incluir precios» en una venta: dato fijo «Obligatorio» en lugar de un interruptor bloqueado que parecía roto.
+
+SELECTORES Y TÍTULOS DE DOCUMENTO:
+ - Los selectores (período, letra del RIF, moneda) usan una flecha propia a 12 px del borde, con el mismo trazo que el resto de los iconos.
+ - Los detalles de retención, factura/nota, despacho y documento recibido muestran el título corto («Retención») y el número en una línea
+   propia debajo («Nº 20261200000004»), para que un número largo no rompa el título.
+
+NOTA DE ESTA VERSIÓN: se quitó de «Datos personales y RIF» la sección «Obligaciones del terminal» (heredada de la copia original del
+prototipo): duplicaba Cartelera -> Calendario y sus fechas eran solo referenciales.

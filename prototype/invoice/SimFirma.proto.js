@@ -122,8 +122,13 @@ async function invSimAdapter(c, real) {
 // Botón «Simular la firma en la app (demostración)»: arma la factura con la solicitud guardada y marca la proforma como convertida.
 async function invSimularFirma(proformaId) {
   const o = simLeer();
-  const s = o.solicitudes?.[proformaId];
-  if (!s || !Array.isArray(s.items)) throw new Error(`No se encontró la solicitud de esta proforma: vuelve a pedir la firma.`);
+  let s = o.solicitudes?.[proformaId];
+  if (!s || !Array.isArray(s.items)) {   // proforma guardada antes de esta versión: se arma con el documento que devuelve el backend
+    const r = await fetch(`/api/invoicing/documents/${encodeURIComponent(proformaId)}`, { credentials: `include`, headers: { Accept: `application/json` } }).catch(() => null);
+    const doc = r && r.ok ? await r.json().catch(() => null) : null;
+    if (!doc || !Array.isArray(doc.items)) throw new Error(`No se pudo leer la proforma para simular la firma: vuelve a pedir la firma.`);
+    s = { ...doc, emisorRif: doc.emisor?.rif, emisorTipo: doc.emisor?.tipoContribuyente };
+  }
   o.docs = o.docs ?? [];
   const n = 900001 + (o.seq ?? 0);
   const f = simArmarFactura(s, n, new Date().toISOString());
