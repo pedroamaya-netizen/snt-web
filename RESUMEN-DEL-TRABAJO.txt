@@ -1,4 +1,4 @@
-TRABAJO DEL 14/12/2026 - snt-design-local
+TRABAJO DEL 14/12/2026 AL 18/12/2026 - snt-design-local
 ==========================================
 Espejo local del portal del SENIAT (version de desarrollo) con prototipos encima.
 Idioma de trabajo: espanol. Cifras y criterios legales: ver las advertencias al final.
@@ -216,6 +216,16 @@ ARCHIVOS NUEVOS O CAMBIADOS HOY
   Guia/orden: decimales en precio y pesos, Emisor | Receptor separados, "Nro. de contacto", documento con formato de factura y datos antes del detalle de items, sin aviso de demostracion.
   Miga de pan corregida para despacho y retenciones. Pendiente de respuesta: firma simulada del QR, sede vs domicilio fiscal, logo del render, lista de vehiculos.
   Despues: traslado, vehiculo y conductor van en su propio recuadro (como Emisor/Destinatario). El PDF aun los imprime como bloques sucesivos.
+
+15. 17/12: FIRMA SIMULADA Y LIBROS DE EJEMPLO EN VERCEL/GITHUB
+  Fuera de localhost el dialogo de firma muestra 'Simular la firma en la app (demostracion)': la factura se arma en el navegador (documento simulado, ids sim-fac-*).
+  Libros de compra y venta: si el backend real no trae documentos, se muestra un libro de ejemplo con aviso. XML de guia/orden con vehiculo, conductor y contacto.
+
+16. REUNION 18/12: ACTIVIDADES DE HOY
+  Cliente de la factura: boton 'Consultar' junto a la cedula/RIF (en la transcripcion figura como 'ocultar'; es el boton con cargador de Teo, 10:06). Muestra 'Consultando...', bloquea tipo y numero mientras responde.
+  Catalogo con precio: campos Precio y Moneda (USD, EUR o Bs.), columna Precio, y al elegir el producto en la factura el item sale en Bs. (divisa a tasa BCV del dia). Se guarda en el navegador (snt.catalog.precios.v1) porque el backend aun no tiene precio. Servidor --sin-backend con catalogo de ejemplo (mock/catalog.mjs).
+  Guia/orden: Vehiculo en 3 lineas (Vehiculo / Marca-Modelo / Placa-Nro. de transporte) y Conductor en 3 lineas (Nombre / Identificacion-Tipo de licencia / Nro. de contacto), en pantalla y PDF.
+  Sin verificar: el rellenado del precio dentro de la factura en pantalla (solo el calculo), el PDF a ojo. Pendiente: espaciado motivo/leyenda de la guia (Teo: 'dos elementos de posicion', sin detalle), una o dos entradas de menu para despacho.
 
 PENDIENTE (a 16/12/2026, tarde)
   Sin hacer: retenciones (seleccion de varias facturas con casilla "todas", porcentaje desde el RIF del agente, notificacion al receptor), boton para simular el
