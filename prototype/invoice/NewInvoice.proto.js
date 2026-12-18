@@ -407,7 +407,7 @@ function InvCliente({ receiver: rx, issuerRif, onReceiverChange: setRx }) {
     const s = st.current;
     if (s.kind !== 'PERSONALIZADA') return true;
     if (s.rx && !I(s.rx)) return true; // ya hay cliente (lo encontró la búsqueda automática o volvió con «Atrás»)
-    if (!opc.auto && s.nf && s.nombre.trim()) {
+    if (!opc.auto && !opc.consultar && s.nf && s.nombre.trim()) {
       setRx({ rif: s.nf, nombre: s.nombre.trim(), domicilio: null, telefono: null, correo: null, especial: false });
       return true;
     }
@@ -482,7 +482,7 @@ function InvCliente({ receiver: rx, issuerRif, onReceiverChange: setRx }) {
     children: (0, J.jsxs)(m, {
       spacing: 2,
       children: [
-        (0, J.jsx)(rn, { value: kind, onChange: cambiarTipo }),
+        (0, J.jsx)(f, { sx: busy ? { pointerEvents: 'none', opacity: 0.6 } : void 0, 'aria-disabled': busy || void 0, children: (0, J.jsx)(rn, { value: kind, onChange: cambiarTipo }) }),
         kind === 'GENERAL' && (0, J.jsxs)(f, {
           role: 'note', sx: { p: '12px 16px', borderRadius: '12px', bgcolor: s[50], border: `1px solid ${s[200]}`, fontSize: 14 },
           children: ['Sale a nombre de ', (0, J.jsx)('strong', { children: 'Cliente' }), ', sin cédula ni RIF del comprador.'],
@@ -495,7 +495,7 @@ function InvCliente({ receiver: rx, issuerRif, onReceiverChange: setRx }) {
               sx: { display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap' },
               children: [
                 (0, J.jsx)(h, {
-                  select: !0, size: 'small', label: 'Tipo', value: pref, 'data-testid': 'cliente-prefijo',
+                  select: !0, size: 'small', label: 'Tipo', value: pref, 'data-testid': 'cliente-prefijo', disabled: busy,
                   onChange: ev => { setPref(ev.target.value); limpiar(); setRx(null); },
                   slotProps: { select: { renderValue: v => v, MenuProps: { slotProps: { paper: { sx: { minWidth: 280 } } } } } },
                   sx: { width: 96 },
@@ -505,14 +505,20 @@ function InvCliente({ receiver: rx, issuerRif, onReceiverChange: setRx }) {
                   }, o.v)),
                 }),
                 (0, J.jsx)(h, {
-                  id: 'inv-cliente-num', size: 'small', label: 'Cédula o RIF del cliente', value: num, onChange: ev => onNum(ev.target.value), error: !!err, onBlur: () => { if (completo(st.current.pref, st.current.num)) buscar({ auto: true }); },
+                  id: 'inv-cliente-num', size: 'small', label: 'Cédula o RIF del cliente', value: num, disabled: busy, onChange: ev => onNum(ev.target.value), error: !!err, onBlur: () => { if (completo(st.current.pref, st.current.num)) buscar({ auto: true }); },
                   placeholder: pref === 'V' || pref === 'E' ? 'Ej.: 12345678' : 'Ej.: 40123456-7',
                   slotProps: { htmlInput: { inputMode: 'numeric', maxLength: 11, autoComplete: 'off', 'aria-label': 'Número de cédula o RIF del cliente' } },
                   sx: { flex: '1 1 220px', maxWidth: 320 },
                 }),
+                (0, J.jsx)(n, {
+                  type: 'button', variant: 'contained', color: 'secondary', 'data-testid': 'cliente-consultar', onClick: () => buscar({ consultar: true }),
+                  disabled: busy || num.trim() === '', sx: { minWidth: 132, height: 40 },
+                  startIcon: busy ? (0, J.jsx)(p, { size: 16, color: 'inherit' }) : void 0,
+                  children: busy ? 'Consultando…' : 'Consultar',
+                }),
               ],
             }),
-            busy && (0, J.jsxs)(f, { role: 'status', sx: { display: 'flex', alignItems: 'center', gap: 1, fontSize: 13, color: 'text.secondary' }, children: [(0, J.jsx)(p, { size: 14, color: 'inherit' }), 'Buscando a tu cliente…'] }),
+            busy && (0, J.jsxs)(f, { role: 'status', sx: { display: 'flex', alignItems: 'center', gap: 1, fontSize: 13, color: 'text.secondary' }, children: [(0, J.jsx)(p, { size: 18, color: 'inherit' }), 'Consultando los datos de tu cliente en el SENIAT… si tu internet está lento puede tardar unos segundos.'] }),
             rx && !I(rx) && (0, J.jsxs)(f, {
               'data-testid': 'cliente-encontrado', role: 'status',
               sx: { display: 'flex', gap: '10px', alignItems: 'center', p: '10px 14px', borderRadius: '12px', bgcolor: L.successBg, border: `1px solid ${L.successBorder}` },

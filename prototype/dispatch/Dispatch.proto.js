@@ -186,6 +186,7 @@ function DpDocumento({ doc }) {
   const tr = doc.transporte ?? {};
   const sec = title => ncEl(p, { sx: { fontSize: 12, fontWeight: 700, letterSpacing: `0.04em`, textTransform: `uppercase`, color: J.info, mb: 0.5 } }, title);
   const lin = (label, value) => ncEl(p, { key: label, sx: { fontSize: 13, lineHeight: `19px`, color: c[900], overflowWrap: `anywhere` } }, ncEl(`strong`, null, `${label}: `), value || `—`);
+  const par = (a, b) => ncEl(p, { key: a[0], sx: { display: `flex`, flexWrap: `wrap`, columnGap: 3, fontSize: 13, lineHeight: `19px`, color: c[900] } }, [a, b].map(([k, v]) => ncEl(p, { key: k, component: `span`, sx: { overflowWrap: `anywhere` } }, ncEl(`strong`, null, `${k}: `), v || `—`)));
   const th = (txt, right) => ncEl(`th`, { style: right ? { textAlign: `right`, paddingLeft: 12 } : undefined }, txt);
   const num2 = v => ({ textAlign: `right`, paddingLeft: 12, fontVariantNumeric: `tabular-nums`, whiteSpace: `nowrap`, ...v });
   return ncEl(p, { component: `article`, 'aria-label': t.label, 'data-testid': `dp-document`, sx: { p: { xs: 2, sm: 4 }, bgcolor: `common.white`, borderRadius: `12px`, border: `1px solid ${c[200]}`, display: `flex`, flexDirection: `column`, gap: 2 } },
@@ -211,9 +212,9 @@ function DpDocumento({ doc }) {
         lin(`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo ?? `—`}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`), lin(`Factura`, dpTextoFactura(doc))),
       ncEl(p, null, sec(`Vehículo`),
         dpTipoVehiculo(tr) ? lin(`Tipo`, dpTipoVehiculo(tr)) : lin(`Vehículo`, tr.vehiculo),
-        lin(`Marca`, tr.marca), lin(`Modelo`, tr.modelo), lin(`Placa`, tr.placa), lin(`Nº de transporte`, tr.numeroTransporte)),
+        par([`Marca`, tr.marca], [`Modelo`, tr.modelo]), par([`Placa`, tr.placa], [`Nº de transporte`, tr.numeroTransporte])),
       ncEl(p, null, sec(`Conductor`),
-        lin(`Nombre`, tr.conductorNombre), lin(`Identificación`, tr.conductorCedula), lin(`Tipo de licencia`, tr.licencia), lin(`Nro. de contacto`, tr.contacto))),
+        lin(`Nombre`, tr.conductorNombre), par([`Identificación`, tr.conductorCedula], [`Tipo de licencia`, tr.licencia]), lin(`Nro. de contacto`, tr.contacto))),
     ncEl(p, null,
       ncEl(p, { sx: { overflowX: `auto` } },
         ncEl(p, { component: `table`, 'aria-label': `Ítems trasladados`, sx: { width: `100%`, borderCollapse: `collapse`, fontSize: 13, '& th': { fontSize: 13, fontWeight: 700, color: c[900], textAlign: `left`, pb: 0.75, borderBottom: `1px solid ${c[200]}` }, '& td': { py: 0.75, borderBottom: `1px solid ${c[100]}`, verticalAlign: `top` } } },
@@ -267,7 +268,17 @@ async function dpPdf(doc) {
     pdf.setFillColor(...$.shade); pdf.rect(x, y0 - 9, w, 13, `F`);
     pdf.setFont(`helvetica`, `bold`); pdf.setFontSize(7.5); pdf.setTextColor(...$.brand); pdf.text(title, x + 4, y0);
     let yy = y0 + 13;
-    for (const [k, v] of rows) {
+    for (const row of rows) {
+      if (Array.isArray(row[0])) {   // dos campos en la misma línea
+        let xx = x + 4;
+        for (const [k2, v2] of row) {
+          pdf.setFont(`helvetica`, `bold`); pdf.setTextColor(...$.ink); const l2 = `${k2}: `; pdf.text(l2, xx, yy);
+          pdf.setFont(`helvetica`, `normal`); const t2 = String(v2 || `—`); pdf.text(t2, xx + pdf.getTextWidth(l2), yy);
+          xx += pdf.getTextWidth(l2 + t2) + 18;
+        }
+        yy += 10; continue;
+      }
+      const [k, v] = row;
       pdf.setFont(`helvetica`, `bold`); pdf.setTextColor(...$.ink); const lab = `${k}: `; pdf.text(lab, x + 4, yy);
       pdf.setFont(`helvetica`, `normal`);
       const lines = pdf.splitTextToSize(String(v ?? `—`), w - 8 - pdf.getTextWidth(lab));
@@ -282,8 +293,8 @@ async function dpPdf(doc) {
   const tv = doc.transporte ?? {};
   // Reunión 16/12 (tarde): toda la información (traslado, vehículo y conductor) va antes del detalle de los ítems.
   y = block(`TRASLADO`, [[`Motivo del traslado`, `${DP_MOTIVO[doc.motivo] ?? doc.motivo}${doc.motivoDescripcion ? `: ${doc.motivoDescripcion}` : ``}`], [`Factura`, dpTextoFactura(doc)]], L, CW, y) + 8;
-  y = block(`VEHÍCULO`, [dpTipoVehiculo(tv) ? [`Tipo`, dpTipoVehiculo(tv)] : [`Vehículo`, tv.vehiculo], [`Marca`, tv.marca], [`Modelo`, tv.modelo], [`Placa`, tv.placa], [`Número de transporte`, tv.numeroTransporte]], L, CW, y) + 8;
-  y = block(`CONDUCTOR`, [[`Nombre`, tv.conductorNombre], [`Identificación`, tv.conductorCedula], [`Tipo de licencia`, tv.licencia], [`Nro. de contacto`, tv.contacto]], L, CW, y) + 12;
+  y = block(`VEHÍCULO`, [dpTipoVehiculo(tv) ? [`Tipo`, dpTipoVehiculo(tv)] : [`Vehículo`, tv.vehiculo], [[`Marca`, tv.marca], [`Modelo`, tv.modelo]], [[`Placa`, tv.placa], [`Nº de transporte`, tv.numeroTransporte]]], L, CW, y) + 8;
+  y = block(`CONDUCTOR`, [[`Nombre`, tv.conductorNombre], [[`Identificación`, tv.conductorCedula], [`Tipo de licencia`, tv.licencia]], [`Nro. de contacto`, tv.contacto]], L, CW, y) + 12;
   // Tabla de bienes: Cant., Concepto / Descripción, Unidad (más el peso y los precios si los hay).
   pdf.setFillColor(...$.shade); pdf.rect(L, y - 9, CW, 13, `F`);
   pdf.setFont(`helvetica`, `bold`); pdf.setFontSize(7.5); pdf.setTextColor(...$.brand); pdf.text(`ÍTEMS TRASLADADOS`, L + 4, y);

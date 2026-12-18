@@ -211,6 +211,9 @@ async function bcvBlock() {
   const CHUNK = 'NewInvoicePage-C2JnSez3.js';
   let text = patch(CHUNK, await site(CHUNK), [
     ['{value:`A`,label:`31 %`}', '{value:`A`,label:`16 % + 15 %`}'],
+    // Catálogo con precio: al elegir un producto el ítem sale con su precio (en Bs.; si está en USD/EUR, a la tasa BCV del día).
+    ['function At(e,t,n,r,i){return{...Qe(n),descripcion:t.nombre,cantidad:kt(r),alicuota:t.alicuota,origen:', 'function At(e,t,n,r,i){let invB=window.__sntCatPrecio?.bs(t.id);return{...Qe(n),...(invB?{precio:invB}:{}),descripcion:t.nombre,cantidad:kt(r),alicuota:t.alicuota,origen:'],
+    ['function Mt(e,t,n,r){return e.map(e=>e.key===t?{...e,descripcion:r.nombre,alicuota:r.alicuota,origen:', 'function Mt(e,t,n,r){let invB=window.__sntCatPrecio?.bs(r.id);return e.map(e=>e.key===t?{...e,...(invB&&e.precio.trim()===``?{precio:invB}:{}),descripcion:r.nombre,alicuota:r.alicuota,origen:'],
     // Ítems: promociones y regalos + alícuota sugerida.
     ['function en({items:e,onChange:t,onAdd:r,onRemove:i,', 'function en({promociones:invP,onPromocionesChange:invPc,items:e,onChange:t,onAdd:r,onRemove:i,'],
     ['children:`Mi catálogo`})]})]})', 'children:`Mi catálogo`})]})]}),invPc&&(0,J.jsx)(InvPromociones,{items:e,promociones:invP??[],onChange:invPc,moneda:invMon})'],
@@ -341,7 +344,27 @@ async function bcvBlock() {
 }
 {
   const CHUNK = 'useCatalog-C1RUnWeg.js';
-  await emit(CHUNK, patch(CHUNK, await site(CHUNK), [['A:`31 %`,E:`E`}', 'A:`16 % + 15 %`,E:`E`}']]));
+  // Catálogo con precio guardado y moneda (ver prototype/invoice/CatalogPrecio.proto.js): campos Precio y Moneda en el formulario del producto.
+  let txt = patch(CHUNK, await site(CHUNK), [
+    ['A:`31 %`,E:`E`}', 'A:`16 % + 15 %`,E:`E`}'],
+    ['return{nombre:n.nombre??``,alicuota:n.alicuota??`G`,seccionId:n.seccionId??``,codigo:n.codigo??``}}',
+     'let invP=e?.id?window.__sntCatPrecio?.get(e.id):null;return{nombre:n.nombre??``,alicuota:n.alicuota??`G`,seccionId:n.seccionId??``,codigo:n.codigo??``,precio:invP?.precio??``,moneda:invP?.moneda??`USD`}}'],
+    ['try{o(r?await U(r.id,n):await te(n),a??`Producto guardado`),s()}',
+     'try{let pv=r?await U(r.id,n):await te(n);window.__sntCatPrecio?.set(pv?.id??r?.id,l.precio,l.moneda);o(pv,a??`Producto guardado`),s()}'],
+    ['helperText:`Tu código interno, si usas uno`}),',
+     'helperText:`Tu código interno, si usas uno`}),(0,K.jsxs)(C,{sx:{display:`flex`,gap:1.5,alignItems:`flex-start`,flexWrap:`wrap`},children:[(0,K.jsx)(F,{label:`Precio (opcional)`,value:l.precio,onChange:e=>b({precio:e.target.value.replace(/[^0-9,.]/g,``).replace(`.`,`,`).slice(0,14)}),placeholder:`Ej.: 12,50`,slotProps:{htmlInput:{inputMode:`decimal`,"aria-label":`Precio del producto`}},sx:{flex:`1 1 160px`},helperText:`Se carga solo al elegir este producto en una factura. En USD o EUR se convierte a Bs. con la tasa BCV del día.`}),(0,K.jsx)(H,{label:`Moneda del precio`,fullWidth:!1,options:window.__sntCatPrecio.monedas,value:l.moneda,onChange:e=>b({moneda:e}),sx:{flex:`1 1 180px`}})]}),'],
+  ]);
+  { const at = txt.lastIndexOf('export{'); txt = `${txt.slice(0, at)}\n${await proto('invoice/CatalogPrecio.proto.js')}\n${txt.slice(at)}`; }
+  await emit(CHUNK, txt);
+}
+{
+  // Tabla del catálogo: columna «Precio».
+  const CHUNK = 'CatalogPage-DehNCtiT.js';
+  await emit(CHUNK, patch(CHUNK, await site(CHUNK), [
+    ['{label:`IVA`},{label:`Acciones`,align:`right`}],rowCount:Ke.length', '{label:`IVA`},{label:`Precio`},{label:`Acciones`,align:`right`}],rowCount:Ke.length'],
+    ['(0,H.jsx)(g,{sx:{whiteSpace:`nowrap`},children:M[t.alicuota]}),(0,H.jsx)(g,{align:`right`,children:(0,H.jsx)(Ve,{name:t.nombre,onEdit:()=>L({product:t})',
+     '(0,H.jsx)(g,{sx:{whiteSpace:`nowrap`},children:M[t.alicuota]}),(0,H.jsx)(g,{sx:{whiteSpace:`nowrap`,fontVariantNumeric:`tabular-nums`},children:window.__sntCatPrecio?.etiqueta(t.id)??`—`}),(0,H.jsx)(g,{align:`right`,children:(0,H.jsx)(Ve,{name:t.nombre,onEdit:()=>L({product:t})'],
+  ]));
 }
 {
   // Despliegue en Vercel (https): si config.js trae API_URL con «http://» (p. ej. http://mi-proyecto.vercel.app), el navegador bloquea

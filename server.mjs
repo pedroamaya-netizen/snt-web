@@ -23,6 +23,7 @@ const mockDocs = MOCK_BOOKS ? await import('./mock/documents.mjs') : null;
 const mockDispatch = MOCK_BOOKS ? await import('./mock/dispatch.mjs') : null;
 const mockFirmas = MOCK_BOOKS ? await import('./mock/firmas.mjs') : null;
 const mockSesion = MOCK_BOOKS ? await import('./mock/sesion.mjs') : null;
+const mockCatalog = SIN_BACKEND ? await import('./mock/catalog.mjs') : null;
 mockDispatch?.seed(mockDocs.getDocument);
 
 // Factura con las guías de despacho que ampara (art. 13 Prov. 0071): campo propuesto + leyenda.
@@ -237,6 +238,11 @@ createServer(async (req, res) => {
     } catch {}
     res.writeHead(200, { 'content-type': 'application/json', ...DEMO_HEADERS });
     return res.end(JSON.stringify({ estado: 'ACTIVO', serie: 'DEMO-0001', titular, revision: 1, validoDesde: '2026-01-01', validoHasta: '2027-12-31', custodia: 'SERVIDOR', demo: true }));
+  }
+  if (mockCatalog && /^\/api\/invoicing\/catalog(\/|$)/.test(url.pathname)) {
+    const [st, js] = mockCatalog.handleCatalog(req.method, url.pathname, ['POST', 'PUT'].includes(req.method) ? (await readJson(req)) ?? {} : null);
+    if (js === null) { res.writeHead(st); return res.end(); }
+    return sendJson(res, st, js);
   }
   if (MOCK_BOOKS && req.method === 'GET' && /^\/api\/invoicing\/books\/(sales|purchases)$/.test(url.pathname)) return serveMockBook(res, url);
   if (MOCK_BOOKS && req.method === 'GET' && isMockDocs(url)) return serveMockDocuments(res, url);
