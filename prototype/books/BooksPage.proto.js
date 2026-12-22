@@ -109,7 +109,9 @@ function bkEntries(raw, libro) {
     const conRet = rows.find(r => r.numeroComprobanteRetencion);
     const ret = conRet ? { numero: conRet.numeroComprobanteRetencion, fecha: conRet.fechaComprobanteRetencion ?? conRet.fechaAplicacionRetencion ?? null } : null;
     let alicuotaNoPrevista = false;
+    const anulada = rows.some(r => r.anulada === true);
     for (const r of rows) {
+      if (anulada) break; // factura anulada: conserva su lugar y su número, con montos en cero
       // Notas de crédito restan y notas de débito suman, venga el monto con o sin signo.
       const S = x => sg * Math.abs(bkNum(x));
       mo.total += S(libro === `VENTAS` ? r.totalVentasConIva : r.totalComprasConIva);
@@ -137,7 +139,7 @@ function bkEntries(raw, libro) {
       afectado: t.numeroDocumentoAfectado ?? ``, ret,
       tt: t.tipoTransaccion?.codigo ?? `01`, contribuyente: cls.value, clasificacionEstimada: cls.estimado,
       z: tipo === `RZ` ? { desde: t.facturaDesde ?? ``, hasta: t.facturaHasta ?? `` } : null,
-      alicuotaNoPrevista, montos: mo,
+      alicuotaNoPrevista, anulada, montos: mo,
     });
   }
   // Art. 71: orden cronológico estricto (fecha de emisión) y, a igual fecha, por número de operación.
@@ -509,7 +511,7 @@ function BkFlechas({ children }) {
   return bkEl(u, { ref: caja, sx: { position: `relative` } }, children, boton(-1, est.izq), boton(1, est.der));
 }
 
-function BkTable({ libro, entries, loading, demo, onOpen }) {
+function BkTable({ libro, entries, all, page, pageSize, loading, demo, onOpen }) {
   const txt = BK_TXT[libro], money = BK_MONEY[libro];
   const ncols = txt.length + money.length + 1;
   const columns = [...txt.map(c => ({ label: c.short ?? c.label })), ...money.map(c => ({ label: c.label, align: `right` })), { label: `Acción`, align: `right` }];
@@ -517,8 +519,11 @@ function BkTable({ libro, entries, loading, demo, onOpen }) {
     bkEl(_, { colSpan: txt.length, sx: bkHeadSx }, ``),
     ...bkGroups(money).map((gr, k) => bkEl(_, { key: `g${k}`, colSpan: gr.span, align: `center`, sx: { ...bkHeadSx, color: c[900], borderLeft: `1px solid ${s[200]}` } }, gr.label)),
     bkEl(_, { sx: bkHeadSx }, ``));
-  const moneyCells = (vals, sx) => money.map(col => bkEl(_, { key: col.key, align: `right`, sx: { ...bkNumSx, ...sx } }, O(vals[col.key])));
-  const sections = bkSections(libro, entries);
+  const moneyCells = (vals, sx, cero) => money.map(col => bkEl(_, { key: col.key, align: `right`, sx: { ...bkNumSx, ...sx } }, cero ? `0,00` : O(vals[col.key])));
+  // Paginación de pantalla: el libro oficial (PDF) y el resumen siempre usan el 100 % del período.
+  const paginado = entries.length > pageSize;
+  const slice = entries.slice((page - 1) * pageSize, page * pageSize);
+  const sections = bkSections(libro, slice);
   const rows = [];
   for (const sec of sections) {
     if (sec.title) {
@@ -531,30 +536,72 @@ function BkTable({ libro, entries, loading, demo, onOpen }) {
     }
     for (const e of sec.entries) {
       const neg = e.tipo === `NC`;
-      rows.push(bkEl(g, { key: `${sec.key}-${e.id}`, hover: true, 'data-testid': `book-row`, sx: { verticalAlign: `top` } },
+      rows.push(bkEl(g, { key: `${sec.key}-${e.id}`, hover: true, 'data-testid': `book-row`, 'data-anulada': e.anulada ? `1` : void 0, sx: { verticalAlign: `top`, ...(e.anulada ? { bgcolor: s[50], '& td': { color: `text.disabled` } } : {}) } },
         ...txt.map(col => {
-          if (col.key === `tipo`) return bkEl(_, { key: col.key }, bkEl(Ee, { tone: BK_TIPO_TONE[e.tipo] }, BK_TIPO[e.tipo] ?? e.tipo));
+          if (col.key === `ret`) return bkEl(_, { key: col.key, sx: { whiteSpace: `nowrap`, fontSize: 12, minWidth: 130, fontFamily: `ui-monospace, Consolas, monospace`, letterSpacing: `.2px` } }, e.ret?.numero || `—`);
+          if (col.key === `tipo`) return bkEl(_, { key: col.key, sx: { whiteSpace: `nowrap` } }, bkEl(Ee, { tone: BK_TIPO_TONE[e.tipo] }, BK_TIPO[e.tipo] ?? e.tipo),
+            e.anulada && bkEl(u, { component: `span`, 'data-testid': `book-anulada`, sx: { ml: .75, px: .75, py: `1px`, borderRadius: `6px`, bgcolor: `#FDE8E8`, color: R.danger, fontSize: 11, fontWeight: 700 } }, `ANULADA`));
           if (col.key === `nombre`) return bkEl(_, { key: col.key, sx: { minWidth: 170, fontSize: 12 } }, e.nombre,
             e.z && bkEl(u, { sx: { fontSize: 11, color: `text.secondary` } }, `Facturas ${e.z.desde} a ${e.z.hasta}`),
             e.alicuotaNoPrevista && bkEl(u, { sx: { fontSize: 11, color: R.danger } }, `Alícuota no prevista: revisar`));
           return bkEl(_, { key: col.key, sx: { whiteSpace: `nowrap`, fontSize: 12, color: col.key === `n` ? `text.secondary` : s[900] } }, col.get(e) || `—`);
         }),
-        ...moneyCells(e.montos, neg ? { color: R.danger } : {}),
+        ...moneyCells(e.montos, neg ? { color: R.danger } : {}, e.anulada),
         bkEl(_, { align: `right` }, [`FAC`, `ND`, `NC`].includes(e.tipo) && !demo
           ? bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, 'aria-label': `Ver ${BK_TIPO[e.tipo]} Nº ${e.numero}`, onClick: () => onOpen(e) }, `Ver`)
           : bkEl(u, { component: `span`, sx: { color: `text.disabled`, fontSize: 12 } }, `—`))));
     }
-    if (sec.title) rows.push(bkEl(bkSubRow, { key: `st-${sec.key}`, variant: `subtotal`, 'data-testid': `book-subtotal` },
+    if (sec.title && !paginado) rows.push(bkEl(bkSubRow, { key: `st-${sec.key}`, variant: `subtotal`, 'data-testid': `book-subtotal` },
       bkEl(_, { colSpan: txt.length, sx: { fontWeight: 600, fontSize: 12, color: s[900], whiteSpace: `nowrap` } }, `Subtotal · ${sec.title}`),
       ...moneyCells(bkSum(sec.entries), { fontWeight: 600 }), bkEl(_, {})));
   }
-  const tot = bkSum(entries);
+  if (paginado && slice.length) rows.push(bkEl(bkSubRow, { key: `st-pagina`, variant: `subtotal`, 'data-testid': `book-subtotal` },
+    bkEl(_, { colSpan: txt.length, sx: { fontWeight: 600, fontSize: 12, color: s[900], whiteSpace: `nowrap` } }, `Subtotal de esta página (${slice.length} documentos)`),
+    ...moneyCells(bkSum(slice), { fontWeight: 600 }), bkEl(_, {})));
+  const tot = bkSum(all);
   return bkEl(BkFlechas, null, bkEl(ee, {
-    columns, headerRows, loading, rowCount: entries.length, emptyMessage: `No hay documentos en el período.`,
+    columns, headerRows, loading, rowCount: entries.length, emptyMessage: entries.length === all.length ? `No hay documentos en el período.` : `Ningún documento coincide con la búsqueda.`,
     footer: bkEl(bkSubRow, { variant: `total`, 'data-testid': `book-totals` },
-      bkEl(_, { colSpan: txt.length, sx: { fontWeight: 700, color: s[900], whiteSpace: `nowrap` } }, `Totales del período · ${entries.length} ${entries.length === 1 ? `documento` : `documentos`}`),
+      bkEl(_, { colSpan: txt.length, sx: { fontWeight: 700, color: s[900], whiteSpace: `nowrap` } }, `Totales del período (100 %) · ${all.length} ${all.length === 1 ? `documento` : `documentos`}`),
       ...moneyCells(tot, { fontWeight: 700, color: s[900] }), bkEl(_, {})),
   }, ...rows));
+}
+
+/* ---------- búsqueda, paginación y resumen fijo (solo afectan la pantalla; el libro oficial usa el 100 %) ---------- */
+const bkNorm = x => String(x ?? ``).normalize(`NFD`).replace(/[\u0300-\u036f]/g, ``).toLowerCase();
+const BK_TIPOS_FILTRO = [{ v: `TODOS`, l: `Todos los tipos` }, { v: `FAC`, l: `Facturas` }, { v: `NC`, l: `Notas de crédito` }, { v: `ND`, l: `Notas de débito` }, { v: `ANULADA`, l: `Anuladas` }, { v: `RETENCION`, l: `Con retención` }];
+function bkFiltrar(entries, q, tipo) {
+  const t = bkNorm(q).trim();
+  return entries.filter(e => {
+    if (tipo === `ANULADA` && !e.anulada) return false;
+    if (tipo === `RETENCION` && !e.ret) return false;
+    if ([`FAC`, `NC`, `ND`].includes(tipo) && e.tipo !== tipo) return false;
+    if (!t) return true;
+    return bkNorm([e.numero, e.numeroControl, e.rif, bkRif(e.rif), e.nombre, e.afectado, e.ret?.numero, BK_TIPO[e.tipo]].join(` `)).includes(t);
+  });
+}
+function BkPager({ total, page, pageSize, onPage, onSize }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize)), a = total ? (page - 1) * pageSize + 1 : 0, b = Math.min(total, page * pageSize);
+  return bkEl(u, { 'data-testid': `book-pager`, sx: { display: `flex`, alignItems: `center`, justifyContent: `space-between`, flexWrap: `wrap`, gap: 1.5, fontSize: 13, color: `text.secondary` } },
+    bkEl(u, {}, `Mostrando ${a.toLocaleString(`es-VE`)}–${b.toLocaleString(`es-VE`)} de ${total.toLocaleString(`es-VE`)} documentos`),
+    bkEl(u, { sx: { display: `flex`, alignItems: `center`, gap: 1 } },
+      bkEl(m, { select: !0, size: `small`, label: `Filas`, value: pageSize, sx: { width: 92 }, onChange: ev => onSize(Number(ev.target.value)) },
+        ...[50, 100].map(x => bkEl(v, { key: x, value: x }, x))),
+      bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, disabled: page <= 1, onClick: () => onPage(1), 'aria-label': `Primera página` }, `«`),
+      bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, disabled: page <= 1, onClick: () => onPage(page - 1) }, `Anterior`),
+      bkEl(u, { component: `span`, sx: { px: 1, whiteSpace: `nowrap`, color: s[900], fontWeight: 600 } }, `Página ${page} de ${pages}`),
+      bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, disabled: page >= pages, onClick: () => onPage(page + 1) }, `Siguiente`),
+      bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, disabled: page >= pages, onClick: () => onPage(pages), 'aria-label': `Última página` }, `»`)));
+}
+// Barra fija al pie: totales del período completo (nunca solo de la página que se ve).
+function BkResumenFijo({ libro, entries }) {
+  const t = bkSum(entries), iva = bkR2(t.iva16 + t.iva8 + t.iva16Ad + t.iva15Ad + (t.ivaImp ?? 0)), anul = entries.filter(e => e.anulada).length;
+  const item = (l, x) => bkEl(u, { key: l, sx: { minWidth: 0 } }, bkEl(u, { sx: { fontSize: 11, color: `text.secondary` } }, l), bkEl(u, { sx: { ...bkNumSx, fontSize: 14, fontWeight: 700, color: s[900] } }, x));
+  return bkEl(u, { 'data-testid': `book-sticky-summary`, sx: { position: `sticky`, bottom: 0, zIndex: 3, display: `flex`, flexWrap: `wrap`, alignItems: `center`, gap: { xs: 2, md: 4 }, px: 2, py: 1.25,
+      borderRadius: `14px`, border: `1px solid ${s[200]}`, bgcolor: `common.white`, boxShadow: `0 -6px 18px rgba(23,32,58,.10)` } },
+    bkEl(u, { sx: { fontSize: 12, fontWeight: 700, color: c[900], maxWidth: 190 } }, `Resumen del período · 100 % de los documentos`),
+    item(`Documentos`, entries.length.toLocaleString(`es-VE`) + (anul ? ` (${anul} anuladas)` : ``)),
+    item(`Total con IVA`, O(t.total)), item(libro === `VENTAS` ? `Débito fiscal` : `Crédito fiscal`, O(iva)), item(`IVA retenido`, O(t.retenido)));
 }
 
 function BooksProto() {
@@ -571,6 +618,11 @@ function BooksProto() {
   const raw = cur?.[libro] ?? null;
   const entries = (0, K.useMemo)(() => bkEntries(raw, libro), [raw, libro]);
   const demo = !!raw?.__demo;
+  const [q, setQ] = (0, K.useState)(``), [tipoF, setTipoF] = (0, K.useState)(`TODOS`), [page, setPage] = (0, K.useState)(1), [pageSize, setPageSize] = (0, K.useState)(50);
+  (0, K.useEffect)(() => { setPage(1); }, [q, tipoF, pageSize, libro, periodo]);
+  const view = (0, K.useMemo)(() => bkFiltrar(entries, q, tipoF), [entries, q, tipoF]);
+  const filtrando = q.trim() !== `` || tipoF !== `TODOS`;
+  const cerrado = cur?.period?.estado === `CERRADO`;
   const err = accErr ?? loadErr, loading = !cur && !err;
   const periods = (0, K.useMemo)(() => {
     const list = data?.periods ?? [];
@@ -596,18 +648,30 @@ function BooksProto() {
         cur?.period && bkEl(Fe, { period: cur.period, onClose: () => setClosing(!0) }),
         ie && withholdingAgent && libro === `COMPRAS` && bkEl(ke, { period: periodo }),
         bkEl(u, {},
-          bkEl(u, { component: `h2`, sx: { m: 0, fontSize: 18, fontWeight: 700, color: c[900] } }, `${meta.title} · ${periodoTxt}`),
+          bkEl(u, { component: `h2`, sx: { m: 0, fontSize: 18, fontWeight: 700, color: c[900], display: `flex`, alignItems: `center`, flexWrap: `wrap`, gap: 1 } }, `${meta.title} · ${periodoTxt}`,
+            cerrado && bkEl(u, { component: `span`, 'data-testid': `book-cerrado`, sx: { px: 1, py: `2px`, borderRadius: `8px`, bgcolor: s[100], border: `1px solid ${s[300] ?? s[200]}`, color: s[900], fontSize: 12, fontWeight: 700 } }, `🔒 Período cerrado · solo lectura`)),
           bkEl(u, { sx: { mt: `2px`, fontSize: 13, color: `text.secondary` } },
             libro === `VENTAS`
               ? `Facturas, notas y reportes Z que emitiste, en orden cronológico, separados entre contribuyentes y no contribuyentes (Reglamento de la Ley del IVA, art. 72).`
               : `Facturas, notas y planillas de importación que recibiste, en orden cronológico (Reglamento de la Ley del IVA, art. 74).`),
           bkEl(f, { direction: `row`, sx: { mt: 1.25, flexWrap: `wrap`, gap: 1 } },
             bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, startIcon: bkEl(Ce, {}), disabled: !raw,
-              onClick: () => raw && me(bkFileName(libro, rif, periodo, `csv`), bkCsv(exportArgs), `text/csv;charset=utf-8`) }, `Excel`),
-            bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, startIcon: bkEl(we, {}), disabled: !raw,
-              onClick: async () => { if (raw) Te(await bkPdf(exportArgs), bkFileName(libro, rif, periodo, `pdf`)); } }, `PDF`))),
-        bkEl(BkTable, { libro, entries, loading, demo, onOpen: open }),
+              onClick: () => raw && me(bkFileName(libro, rif, periodo, `csv`), bkCsv(exportArgs), `text/csv;charset=utf-8`) }, `Excel (libro completo)`),
+            bkEl(n, { variant: `contained`, color: `secondary`, size: `small`, startIcon: bkEl(we, {}), disabled: !raw, 'data-testid': `book-export-oficial`,
+              onClick: async () => { if (raw) Te(await bkPdf(exportArgs), bkFileName(libro, rif, periodo, `pdf`)); } }, `Exportar Libro Oficial (PDF)`),
+            bkEl(n, { variant: `text`, color: `secondary`, size: `small`, disabled: !raw || !filtrando || !view.length, 'data-testid': `book-export-filtrado`,
+              onClick: () => raw && me(bkFileName(libro, rif, periodo, `csv`).replace(/\.csv$/, `-VISTA-FILTRADA-NO-OFICIAL.csv`), bkCsv({ ...exportArgs, entries: view }), `text/csv;charset=utf-8`) }, `Exportar vista filtrada — No oficial`))),
+        // Buscador y filtros (solo afectan lo que se ve en pantalla).
+        raw && bkEl(u, { sx: { display: `flex`, flexWrap: `wrap`, gap: 1.5, alignItems: `center` } },
+          bkEl(m, { size: `small`, label: `Buscar`, placeholder: `N° de documento, N° de control, RIF, razón social…`, value: q, onChange: ev => setQ(ev.target.value), sx: { flex: `1 1 340px`, maxWidth: 520 }, slotProps: { htmlInput: { 'aria-label': `Buscar en el libro`, 'data-testid': `book-search` } } }),
+          bkEl(m, { select: !0, size: `small`, label: `Tipo`, value: tipoF, onChange: ev => setTipoF(ev.target.value), sx: { width: 200 } },
+            ...BK_TIPOS_FILTRO.map(o2 => bkEl(v, { key: o2.v, value: o2.v }, o2.l))),
+          filtrando && bkEl(n, { variant: `text`, color: `secondary`, size: `small`, onClick: () => { setQ(``); setTipoF(`TODOS`); } }, `Limpiar filtros`)),
+        raw && filtrando && bkEl(t, { severity: `warning`, variant: `outlined`, 'data-testid': `book-filtro-aviso` }, `Los filtros solo afectan la vista en pantalla (${view.length.toLocaleString(`es-VE`)} de ${entries.length.toLocaleString(`es-VE`)} documentos). El Libro Oficial (PDF) y el Resumen del período incluyen siempre el 100 % de los documentos, en orden cronológico.`),
+        bkEl(BkTable, { libro, entries: view, all: entries, page, pageSize, loading, demo, onOpen: open }),
+        raw && bkEl(BkPager, { total: view.length, page, pageSize, onPage: setPage, onSize: setPageSize }),
         raw && bkEl(BkResumen, { libro, raw, entries }),
+        raw && bkEl(BkResumenFijo, { libro, entries }),
         bkEl(u, { sx: { fontSize: 12, color: `text.secondary` } },
           `Libro llevado por medios electrónicos (Reglamento de la Ley del IVA, arts. 71 al 75): se registra en orden cronológico, sin espacios en blanco, y se imprime al cierre de cada período. Las notas de débito suman y las notas de crédito restan (se muestran en negativo). La alícuota adicional se desglosa en 16 % general y 15 % adicional. Las proformas no son documentos fiscales y no entran.`)),
       cur?.period && bkEl(De, { period: cur.period, agentWithheld: cur.COMPRAS?.totales?.ivaRetenido ?? 0 })),

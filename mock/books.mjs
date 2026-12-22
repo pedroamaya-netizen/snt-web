@@ -59,6 +59,55 @@ const PURCHASES = [
     ret: { num: '20261100000002', dia: 28, monto: 139.5 }, lineas: [{ alic: 31, base: 600 }] },
 ];
 
+
+// ---- Volumen de prueba: ~300 documentos mezclados por libro (facturas, NC, ND, anuladas, retenciones de 14 dígitos, reportes Z) ----
+// Determinista (misma lista en cada carga) y en orden cronológico; se mezcla con los casos especiales de arriba.
+function generar(libro, total) {
+  let seed = libro === 'v' ? 7 : 13;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const clientes = libro === 'v'
+    ? [['J401234567', 'Distribuidora Ávila, C.A.', true], ['J309876543', 'Joyería Caracas, C.A.', true], ['J501112223', 'Servicios Integrales Delta, C.A.', true],
+       ['J298765432', 'Inversiones Nohemí RJ, C.A.', true], ['J312345678', 'Ferretería El Tornillo, C.A.', true], ['V123456789', 'María Pérez', false],
+       ['V155556660', 'José Rodríguez', false], ['V201234567', 'Luisa Fernández', false], ['-1', 'Consumidor final', false]]
+    : [['J299998881', 'Papelería Central, C.A.', true], ['J312345678', 'Electro Hogar, C.A.', true], ['J407778889', 'Licores del Este, C.A.', true],
+       ['J501234560', 'Alimentos Polar Distribución, C.A.', true], ['J308765430', 'Transporte Los Andes, C.A.', true], ['V155556660', 'Taller Mecánico Rodríguez', false]];
+  const docs = [], facs = [];
+  let nFac = 100, nNc = 100, nNd = 100, ctl = 1000, sec = 100;
+  for (let k = 0; k < total; k++) {
+    const dia = 1 + Math.floor(k * 28 / total), x = rnd();
+    const [rif, nombre, contrib] = pick(clientes);
+    const ctrl = '00-' + String(++ctl).padStart(8, '0');
+    const base = Math.round((50 + rnd() * 2500) * 100) / 100;
+    const alic = pick([16, 16, 16, 16, 8, 31]);
+    const lineas = rnd() < 0.2 ? [{ alic: 16, base }, { alic: 8, base: Math.round(base / 3 * 100) / 100 }] : [{ alic, base }];
+    const exentas = rnd() < 0.15 ? Math.round(rnd() * 300 * 100) / 100 : 0;
+    if (x < 0.03) { // factura anulada: conserva su lugar y su número, en cero
+      docs.push({ dia, tipo: 'FAC', num: String(nFac++).padStart(8, '0'), control: ctrl, rif, nombre, contribuyente: contrib, anulada: true, lineas: [] });
+    } else if (x < 0.07 && facs.length) { // nota de crédito: resta y apunta a una factura anterior
+      const f = pick(facs);
+      docs.push({ dia, tipo: 'NC', num: String(nNc++).padStart(8, '0'), control: ctrl, afecta: f.num, tt: '04', rif: f.rif, nombre: f.nombre, contribuyente: f.contribuyente,
+        lineas: [{ alic: 16, base: Math.round(base / 4 * 100) / 100 }] });
+    } else if (x < 0.09 && facs.length) { // nota de débito: suma y apunta a una factura anterior
+      const f = pick(facs);
+      docs.push({ dia, tipo: 'ND', num: String(nNd++).padStart(8, '0'), control: ctrl, afecta: f.num, rif: f.rif, nombre: f.nombre, contribuyente: f.contribuyente,
+        lineas: [{ alic: 16, base: Math.round(base / 6 * 100) / 100 }] });
+    } else {
+      const d = { dia, tipo: 'FAC', num: String(nFac++).padStart(8, '0'), control: ctrl, rif, nombre, contribuyente: contrib, exentas: exentas || undefined, lineas };
+      if (contrib && rnd() < 0.3) { // retención: comprobante AAAAMMSSSSSSSS (14 dígitos)
+        const iva = lineas.reduce((a, l) => a + l.base * l.alic / 100, 0);
+        d.ret = { sec: String(++sec).padStart(8, '0'), dia: Math.min(28, dia + 2), monto: Math.round(iva * 0.75 * 100) / 100 };
+      }
+      docs.push(d); facs.push(d);
+    }
+  }
+  return docs;
+}
+SALES.push(...generar('v', 300));
+PURCHASES.push(...generar('c', 300));
+SALES.sort((a, b) => a.dia - b.dia);
+PURCHASES.sort((a, b) => a.dia - b.dia);
+
 const fecha = (periodo, dia) => `${periodo.slice(0, 4)}-${periodo.slice(4)}-${String(dia).padStart(2, '0')}`;
 const sign = tipo => (tipo === 'NC' ? -1 : 1);
 
@@ -68,6 +117,7 @@ function salesRows(periodo) {
     const docId = `demo-v-${i + 1}`;
     const extra = { exentas: d.exentas ?? 0, exportacion: d.exportacion ?? 0, ret: d.ret?.monto ?? 0 };
     const lineas = d.lineas.length ? d.lineas : [{ alic: null, base: 0 }];
+    const retNum = d.ret ? (d.ret.num ?? periodo + d.ret.sec) : null;
     lineas.forEach((l, j) => {
       const impuesto = l.alic ? r2(l.base * l.alic / 100) : 0;
       const first = j === 0;
@@ -82,7 +132,7 @@ function salesRows(periodo) {
         totalVentasConIva: r2(l.base + impuesto + exentas + exportacion), exentas, exoneradasNoSujetas: 0, exportacion,
         baseImponible: l.base, alicuota: l.alic, impuesto,
         ivaRetenido: first ? extra.ret : 0,
-        numeroComprobanteRetencion: d.ret?.num ?? null, fechaComprobanteRetencion: d.ret ? fecha(periodo, d.ret.dia) : null,
+        numeroComprobanteRetencion: retNum, anulada: !!d.anulada, fechaComprobanteRetencion: d.ret ? fecha(periodo, d.ret.dia) : null,
       });
     });
   });
@@ -94,6 +144,7 @@ function purchaseRows(periodo) {
   PURCHASES.forEach((d, i) => {
     const docId = `demo-c-${i + 1}`;
     const lineas = d.lineas.length ? d.lineas : [{ alic: null, base: 0 }];
+    const retNum = d.ret ? (d.ret.num ?? periodo + d.ret.sec) : null;
     lineas.forEach((l, j) => {
       const impuesto = l.alic ? r2(l.base * l.alic / 100) : 0;
       const first = j === 0;
@@ -107,7 +158,7 @@ function purchaseRows(periodo) {
         totalComprasConIva: r2(l.base + impuesto + exentas + sinDerecho), exentas, exoneradas: 0, noSujetas: 0,
         sinDerechoCredito: sinDerecho, baseImponible: l.base, alicuota: l.alic, impuesto,
         ivaRetenido: first ? d.ret?.monto ?? 0 : 0,
-        numeroComprobanteRetencion: d.ret?.num ?? null, fechaAplicacionRetencion: d.ret ? fecha(periodo, d.ret.dia) : null,
+        numeroComprobanteRetencion: retNum, anulada: !!d.anulada, fechaAplicacionRetencion: d.ret ? fecha(periodo, d.ret.dia) : null,
       });
     });
   });
