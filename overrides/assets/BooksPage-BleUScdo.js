@@ -233,11 +233,11 @@ async function bkFetch(libro, periodo, signal) {
     });
     if (res.ok) body = await res.json();
   } catch (e) { if (e && e.name === `AbortError`) throw e; }
-  // Fuera de localhost (Vercel / GitHub) el servidor de demostración no existe y el backend real suele devolver el libro vacío:
+  // Si el libro viene vacío (en Vercel / GitHub no hay servidor de demostración, y en local con el backend real tampoco hay documentos):
   // para poder ver cómo queda el libro se muestra un ejemplo (mock/books.mjs, incrustado en el navegador), claramente marcado.
   const sinSesion = res && (res.status === 401 || res.status === 403);
   const vacio = !body || !(body.renglones && body.renglones.length);
-  if (!local && vacio && !sinSesion && window.__sntDemoBooks) {
+  if (vacio && !sinSesion && window.__sntDemoBooks) {
     const ej = libro === `VENTAS` ? window.__sntDemoBooks.salesBook(body?.rif ?? ``, periodo) : window.__sntDemoBooks.purchaseBook(body?.rif ?? ``, periodo);
     return { ...ej, __demo: true, __ejemplo: true };
   }

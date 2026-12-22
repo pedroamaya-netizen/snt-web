@@ -76,6 +76,8 @@ async function bcvBlock() {
   const CHUNK = 'DocumentsRoute-D1lkfvub.js';
   let text = patch(CHUNK, await site(CHUNK), [
     ['function Pr({invoiceId:e,kind:r})', 'function PrOriginal({invoiceId:e,kind:r})'],
+    // La nota de débito tampoco manda «Medio de pago» (no forma parte del producto).
+    ['paymentMethod:Fe.BOLIVARES[0],', ''],
     ['`Devolución, descuento o un precio menor.`', '`Devolución, anulación o error en el precio.`'],
     // Órdenes de entrega y guías de despacho: el enrutador original pasa a iiOriginal (ver Dispatch.proto.js)…
     ['function ii({direction:e})', 'function iiOriginal({direction:e})'],
@@ -113,6 +115,10 @@ async function bcvBlock() {
   let text = patch(CHUNK, await site(CHUNK), [
     // Logo del emisor (perfil de facturación): se dibuja a la derecha del logo del SENIAT, si el interruptor está encendido.
     ['async function Ke(e){let[', 'async function Ke(e){let invL=await(window.__sntInv?.logoPdf?.(e)??null);let['],
+    // Sin «Medio de pago» ni «Banco» en la vista previa, el PDF ni el documento.
+    [',[`Medio de pago`,e.medioPago],...e.banco?[[`Banco`,e.banco]]:[]]', ']'],
+    ['medioPago:e.paymentMethod,', ''],
+    ['banco:e.bank??null,', ''],
     ['a.text(`SENIAT`,J.left,m+16);let y=i?64:0', 'a.text(`SENIAT`,J.left,m+16);if(invL){let w=Math.min(invL.w/invL.h*30,110);a.addImage(invL.dataUrl,invL.fmt,J.left+(n?n.width/n.height*30:60)+14,m,w,30)}let y=i?64:0'],
     // Columna Alíc. del PDF: porcentaje en vez de las marcas (G)/(R)/(A).
     //   (la columna mide 30 pt: la adicional va en letra más pequeña para no pisar "% Desc.")
@@ -192,6 +198,9 @@ async function bcvBlock() {
 {
   const CHUNK = 'invoiceDraft-D5UcNzwD.js'; // modelo del borrador de factura
   await emit(CHUNK, patch(CHUNK, await site(CHUNK), [
+    // Sin «Medio de pago» ni «Banco» en el borrador.
+    ['pago:{formaPago:`BOLIVARES`,medioPago:n.BOLIVARES[0],condicionPago:`CONTADO`,diasCredito:``,banco:``,', 'pago:{formaPago:`BOLIVARES`,condicionPago:`CONTADO`,diasCredito:``,'],
+    ['pago:{formaPago:e.formaPago,medioPago:e.medioPago,condicionPago:e.condicionPago,diasCredito:e.diasCredito?String(e.diasCredito):``,banco:e.banco??``,', 'pago:{formaPago:e.formaPago,condicionPago:e.condicionPago,diasCredito:e.diasCredito?String(e.diasCredito):``,'],
     // IGTF solo para contribuyentes especiales (el monto en divisas se sigue registrando).
     ['function F(e,t){return e.formaPago===`DIVISAS`||', 'function F(e,t){if(window.__sntInv&&!window.__sntInv.igtfAplica())return!1;return e.formaPago===`DIVISAS`||'],
     // Promociones: rebajan el total a pagar después del IVA.
@@ -289,7 +298,9 @@ async function bcvBlock() {
     ['addLabel:l=`Otro producto`', 'addLabel:l=`Otro ítem`'],
     ['onSave:l?void 0:()=>invGuardarBorrador(M,A)', 'onSave:l||A===0?void 0:()=>invGuardarBorrador(M,A)'],
     ['function St({payment:e,onChange:t,tasaBcv:n,total:r,showErrors:i}){', 'function St(invA){return(0,J.jsx)(InvPagoMixto,invA)}function invSt0({payment:e,onChange:t,tasaBcv:n,total:r,showErrors:i}){'],
-    ['onChange:e=>t({formaPago:e,medioPago:de[e][0],banco:``,montoDivisas:``})', 'onChange:e=>t({formaPago:e,medioPago:de[e][0],banco:``,montoDivisas:``,divisasLineas:void 0})'],
+    ['onChange:e=>t({formaPago:e,medioPago:de[e][0],banco:``,montoDivisas:``})', 'onChange:e=>t({formaPago:e,montoDivisas:``,divisasLineas:void 0})'],
+    // Sin «Medio de pago» ni «Banco» en la factura (no forman parte del producto): la solicitud al core ya no los lleva.
+    ['paymentMethod:de[M.pago.formaPago][0],', ''],
     // Precio unitario: con «IVA incluido» se escribe y se muestra el precio final; la base se despeja sola.
     ['label:`Precio unitario (${invEtq(invMon)})`,"aria-label":`Precio unitario del ítem ${o}${invDiv(invMon)?` en ${invMon}`:``}`,value:invDiv(invMon)?r.precioDivisa??``:r.precio,onChange:e=>t(r.key,invDiv(invMon)?window.__sntInv.precioDesdeDivisa(e,invMon):{precio:e}),',
       'label:`Precio unitario${window.__sntInv.ivaIncluido()?` con IVA`:``} (${invEtq(invMon)})`,"aria-label":`Precio unitario${window.__sntInv.ivaIncluido()?` con IVA`:``} del ítem ${o}${invDiv(invMon)?` en ${invMon}`:``}`,value:window.__sntInv.ivaIncluido()?window.__sntInv.brutoMostrar(r,invMon):invDiv(invMon)?r.precioDivisa??``:r.precio,onChange:e=>t(r.key,window.__sntInv.ivaIncluido()?window.__sntInv.precioBrutoPatch(r,e,invMon):invDiv(invMon)?window.__sntInv.precioDesdeDivisa(e,invMon):{precio:e}),'],

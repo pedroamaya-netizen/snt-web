@@ -413,7 +413,7 @@ function NcEditor({ invoiceId: e }) {
         lockInfo && ncEl(vn, { until: lockInfo }),
         !demo && ncEl(t, { severity: `warning` }, ncEl(`strong`, null, `Revisa antes de firmar.`), ` Una vez firmada, la nota no se puede modificar y `, I.receptor.nombre, ` la recibirá de inmediato.`),
         ncEl(On, { kind: r, adjusted: { reference, motivo: motivoLimpio, tipoAjuste: NC_CASO[caso].label }, issuer: Mr(I.emisor), receiver: Mr(I.receptor),
-          place: I.lugarEmision, paymentForm: `BOLIVARES`, paymentMethod: Fe.BOLIVARES[0], paymentCondition: `CONTADO`, bcvRate: I.tasaBcv,
+          place: I.lugarEmision, paymentForm: `BOLIVARES`, paymentCondition: `CONTADO`, bcvRate: I.tasaBcv,
           lines: lineas.map(x => ({ descripcion: x.descripcion, cantidad: x.cantidad, precio: x.precio, alicuota: x.alicuota, monto: x.monto })), totals: totales }),
         demo && ncEl(NcSolicitudDemo, { solicitud }),
         signError && ncEl(t, { severity: `error` }, signError))),
