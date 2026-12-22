@@ -734,7 +734,7 @@ function BkFlechas({ children }) {
   const mover = dir => { const sc = caja.current?.querySelector(`.MuiTableContainer-root`); sc?.scrollBy({ left: dir * Math.max(240, sc.clientWidth * 0.75), behavior: `smooth` }); };
   const boton = (dir, visible) => visible && bkEl(u, { component: `button`, type: `button`, 'data-testid': dir < 0 ? `tabla-izquierda` : `tabla-derecha`,
     'aria-label': dir < 0 ? `Desplazar la tabla a la izquierda` : `Desplazar la tabla a la derecha`, onClick: () => mover(dir),
-    sx: { position: `absolute`, top: est.top, [dir < 0 ? `left` : `right`]: 12, transform: `translateY(-50%)`, zIndex: 3, width: 48, height: 48, borderRadius: `50%`, border: `1px solid ${s[200]}`, bgcolor: `common.white`,
+    sx: { position: `absolute`, top: est.top, [dir < 0 ? `left` : `right`]: dir < 0 ? `calc(var(--bk-fijo, 0px) + 12px)` : 12, transform: `translateY(-50%)`, zIndex: 3, width: 48, height: 48, borderRadius: `50%`, border: `1px solid ${s[200]}`, bgcolor: `common.white`,
       color: R.ink ?? s[900], boxShadow: `0 4px 14px rgba(20, 30, 70, 0.22)`, display: `flex`, alignItems: `center`, justifyContent: `center`, cursor: `pointer`, p: 0, transition: `box-shadow .15s, transform .15s`,
       '&:hover': { boxShadow: `0 6px 18px rgba(20, 30, 70, 0.3)` }, '&:focus-visible': { outline: `3px solid ${R.info ?? '#3158B8'}`, outlineOffset: 2 } } },
     bkEl(`svg`, { width: 22, height: 22, viewBox: `0 0 24 24`, fill: `none`, stroke: `currentColor`, strokeWidth: 2.4, strokeLinecap: `round`, strokeLinejoin: `round`, 'aria-hidden': true },
@@ -742,12 +742,53 @@ function BkFlechas({ children }) {
   return bkEl(u, { ref: caja, sx: { position: `relative` } }, children, boton(-1, est.izq), boton(1, est.der));
 }
 
+/* ---------- columnas fijas: N° Oper., Fecha, RIF y Nombre quedan a la izquierda al desplazar la tabla ---------- */
+const BK_FIJAS = 4;
+function BkFijas({ children }) {
+  const caja = (0, K.useRef)(null);
+  (0, K.useEffect)(() => {
+    const box = caja.current; if (!box) return undefined;
+    let raf = 0, visto = null;
+    const medir = () => {
+      raf = 0;
+      const sc = box.querySelector(`.MuiTableContainer-root`), tabla = box.querySelector(`table`);
+      if (!sc || !tabla) return;
+      if (tabla !== visto) { visto = tabla; ro.observe(tabla); }
+      const ths = [...tabla.querySelectorAll(`thead tr:last-of-type > th`)].slice(0, BK_FIJAS);
+      let x = 0;
+      ths.forEach((th, i) => { box.style.setProperty(`--bk-l${i + 1}`, `${x}px`); x += th.getBoundingClientRect().width; });
+      // En pantallas angostas no se fija nada: las columnas fijas taparían los montos.
+      const fijar = sc.clientWidth >= x + 200;
+      box.toggleAttribute(`data-fijas`, fijar);
+      box.style.setProperty(`--bk-fijo`, fijar ? `${x}px` : `0px`);
+    };
+    const pedir = () => { if (!raf) raf = requestAnimationFrame(medir); };
+    const ro = new ResizeObserver(pedir), mo = new MutationObserver(pedir);
+    ro.observe(box); mo.observe(box, { childList: true, subtree: true });
+    medir();
+    return () => { ro.disconnect(); mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+  const fila = `&[data-fijas] tr[data-testid="book-row"]`, cab = `&[data-fijas] thead tr:last-of-type > th`;
+  const sx = {
+    '& .bk-fija-txt': { position: `sticky`, left: 16, display: `inline-block` },
+    '&[data-fijas] thead tr:first-of-type > th:first-of-type': { position: `sticky`, left: 0, zIndex: 3, backgroundColor: `#f7f8fb` },
+  };
+  for (let i = 1; i <= BK_FIJAS; i++) {
+    const sombra = i === BK_FIJAS ? { boxShadow: `6px 0 8px -6px rgba(23,32,58,.25)` } : {};
+    sx[`${cab}:nth-of-type(${i})`] = { position: `sticky`, left: `var(--bk-l${i})`, zIndex: 3, backgroundColor: `#f7f8fb`, ...sombra };
+    sx[`${fila} > td:nth-of-type(${i})`] = { position: `sticky`, left: `var(--bk-l${i})`, zIndex: 1, backgroundColor: `#fff`, ...sombra };
+    sx[`${fila}[data-anulada] > td:nth-of-type(${i})`] = { backgroundColor: s[50] };
+  }
+  return bkEl(u, { ref: caja, sx, 'data-testid': `book-fijas` }, children);
+}
+
 function BkTable({ libro, entries, all, page, pageSize, loading, demo, onOpen }) {
   const txt = BK_TXT[libro], money = BK_MONEY[libro];
   const ncols = txt.length + money.length + 1;
   const columns = [...txt.map(c => ({ label: c.short ?? c.label })), ...money.map(c => ({ label: c.label, align: `right` })), { label: `Acción`, align: `right` }];
   const headerRows = bkEl(g, { sx: { bgcolor: `background.default` } },
-    bkEl(_, { colSpan: txt.length, sx: bkHeadSx }, ``),
+    bkEl(_, { colSpan: BK_FIJAS, sx: bkHeadSx }, ``),
+    bkEl(_, { colSpan: txt.length - BK_FIJAS, sx: bkHeadSx }, ``),
     ...bkGroups(money).map((gr, k) => bkEl(_, { key: `g${k}`, colSpan: gr.span, align: `center`, sx: { ...bkHeadSx, color: c[900], borderLeft: `1px solid ${s[200]}` } }, gr.label)),
     bkEl(_, { sx: bkHeadSx }, ``));
   const moneyCells = (vals, sx, cero) => money.map(col => bkEl(_, { key: col.key, align: `right`, sx: { ...bkNumSx, ...sx } }, cero ? `0,00` : O(vals[col.key])));
@@ -761,7 +802,7 @@ function BkTable({ libro, entries, all, page, pageSize, loading, demo, onOpen })
       const est = sec.entries.some(e => e.clasificacionEstimada);
       rows.push(bkEl(g, { key: `h-${sec.key}`, 'data-testid': `book-section` },
         bkEl(_, { colSpan: ncols, sx: { bgcolor: R.subtle, fontSize: 13, fontWeight: 700, color: c[900], py: 1 } },
-          `${sec.title} · ${sec.entries.length} ${sec.entries.length === 1 ? `documento` : `documentos`}`,
+          bkEl(u, { component: `span`, className: `bk-fija-txt` }, `${sec.title} · ${sec.entries.length} ${sec.entries.length === 1 ? `documento` : `documentos`}`),
           est && bkEl(u, { component: `span`, sx: { ml: 1, fontSize: 11, fontWeight: 500, color: `text.secondary` } }, `(clasificación estimada por RIF)`))));
       if (sec.entries.length === 0) rows.push(bkEl(g, { key: `e-${sec.key}` }, bkEl(_, { colSpan: ncols, sx: { color: `text.secondary`, fontSize: 13 } }, `Sin operaciones en el período.`)));
     }
@@ -783,19 +824,19 @@ function BkTable({ libro, entries, all, page, pageSize, loading, demo, onOpen })
           : bkEl(u, { component: `span`, sx: { color: `text.disabled`, fontSize: 12 } }, `—`))));
     }
     if (sec.title && !paginado) rows.push(bkEl(bkSubRow, { key: `st-${sec.key}`, variant: `subtotal`, 'data-testid': `book-subtotal` },
-      bkEl(_, { colSpan: txt.length, sx: { fontWeight: 600, fontSize: 12, color: s[900], whiteSpace: `nowrap` } }, `Subtotal · ${sec.title}`),
+      bkEl(_, { colSpan: txt.length, sx: { fontWeight: 600, fontSize: 12, color: s[900], whiteSpace: `nowrap` } }, bkEl(u, { component: `span`, className: `bk-fija-txt` }, `Subtotal · ${sec.title}`)),
       ...moneyCells(bkSum(sec.entries), { fontWeight: 600 }), bkEl(_, {})));
   }
   if (paginado && slice.length) rows.push(bkEl(bkSubRow, { key: `st-pagina`, variant: `subtotal`, 'data-testid': `book-subtotal` },
-    bkEl(_, { colSpan: txt.length, sx: { fontWeight: 600, fontSize: 12, color: s[900], whiteSpace: `nowrap` } }, `Subtotal de esta página (${slice.length} documentos)`),
+    bkEl(_, { colSpan: txt.length, sx: { fontWeight: 600, fontSize: 12, color: s[900], whiteSpace: `nowrap` } }, bkEl(u, { component: `span`, className: `bk-fija-txt` }, `Subtotal de esta página (${slice.length} documentos)`)),
     ...moneyCells(bkSum(slice), { fontWeight: 600 }), bkEl(_, {})));
   const tot = bkSum(all);
-  return bkEl(BkFlechas, null, bkEl(ee, {
+  return bkEl(BkFijas, null, bkEl(BkFlechas, null, bkEl(ee, {
     columns, headerRows, loading, rowCount: entries.length, emptyMessage: entries.length === all.length ? `No hay documentos en el período.` : `Ningún documento coincide con la búsqueda.`,
     footer: bkEl(bkSubRow, { variant: `total`, 'data-testid': `book-totals` },
-      bkEl(_, { colSpan: txt.length, sx: { fontWeight: 700, color: s[900], whiteSpace: `nowrap` } }, `Totales del período (100 %) · ${all.length} ${all.length === 1 ? `documento` : `documentos`}`),
+      bkEl(_, { colSpan: txt.length, sx: { fontWeight: 700, color: s[900], whiteSpace: `nowrap` } }, bkEl(u, { component: `span`, className: `bk-fija-txt` }, `Totales del período (100 %) · ${all.length} ${all.length === 1 ? `documento` : `documentos`}`)),
       ...moneyCells(tot, { fontWeight: 700, color: s[900] }), bkEl(_, {})),
-  }, ...rows));
+  }, ...rows)));
 }
 
 /* ---------- búsqueda, paginación y resumen fijo (solo afectan la pantalla; el libro oficial usa el 100 %) ---------- */
