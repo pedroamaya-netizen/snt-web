@@ -2,7 +2,8 @@
 // - Serves ./site exactly as deployed (no file is modified on disk).
 // - SPA fallback: any unknown route returns index.html (same as CloudFront).
 // - /config.js is served with API_URL pointing to this local server.
-// - /api/* is proxied to the dev backend, so login, captcha, etc. behave as in the original.
+// - By default login is SIMULATED (any user and password, not sent anywhere). `--backend` restores the real login.
+// - /api/* without a mock is proxied to the dev backend.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
@@ -14,9 +15,10 @@ const ROOT = join(HERE, 'site');
 const OVERRIDES = join(HERE, 'overrides');
 const REMOTE = process.env.REMOTE_ORIGIN || 'https://d38qgt4tt9l9li.cloudfront.net';
 const PORT = Number(process.env.PORT || 5180);
-// --demo (o --mock-books): libros y documentos de demostración (ver mock/). Con --demo, si el backend no deja ingresar (5xx / sin red)
-// se abre una sesión SIMULADA; con --sin-backend ni se intenta el backend (ver mock/sesion.mjs).
-const SIN_BACKEND = process.argv.includes('--sin-backend');
+// Por defecto el ingreso es SIMULADO: entra cualquier usuario y clave y no se consulta el backend (ver mock/sesion.mjs). Vercel corre así.
+// --backend: ingreso real contra el backend. Con --backend --demo: se intenta el backend y, si responde 5xx o no hay red, sesión simulada.
+// --demo (o --mock-books): libros y documentos de demostración (ver mock/).
+const SIN_BACKEND = !process.argv.includes('--backend');
 const MOCK_BOOKS = process.argv.includes('--mock-books') || process.argv.includes('--demo') || SIN_BACKEND;
 const mockBooks = MOCK_BOOKS ? await import('./mock/books.mjs') : null;
 const mockDocs = MOCK_BOOKS ? await import('./mock/documents.mjs') : null;
@@ -218,7 +220,7 @@ async function ingresoDemo(req, res, url) {
       return res.end(cap.body);
     }
     console.log(`[mock] el backend no permitió ingresar (${cap.status || 'sin respuesta'}): se abre una sesión SIMULADA`);
-  } else console.log('[mock] --sin-backend: se abre una sesión SIMULADA');
+  } else console.log('[mock] ingreso simulado: se abre una sesión SIMULADA');
   res.writeHead(200, { 'content-type': 'application/json', 'x-demo-data': '1', 'set-cookie': mockSesion.cookieAbrir });
   res.end('{}');
 }

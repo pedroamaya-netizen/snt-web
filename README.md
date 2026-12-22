@@ -236,14 +236,15 @@ Se reescribió contra la demo de Guillermo (ver COMPARACION-ZIP-GUILLERMO.md). *
 Si el backend de desarrollo no deja ingresar (el 15/12 respondía 500 «Error from cloudfront» a cualquier usuario), el modo demostración abre una **sesión simulada** para seguir trabajando en las pantallas:
 
 ```
-node server.mjs --demo          # intenta el backend; si responde 5xx o no hay red, sesión simulada
-node server.mjs --sin-backend   # ni lo intenta (implica --demo)
+node server.mjs                   # ingreso simulado: cualquier usuario y clave (así corre Vercel)
+node server.mjs --backend --demo  # intenta el backend; si responde 5xx o no hay red, sesión simulada
+node server.mjs --backend         # proxy puro al backend (ingreso real)
 ```
 
 - Con credenciales **rechazadas** por el backend (401/403) no se simula: se respeta el rechazo. Con un ingreso real exitoso se descarta cualquier sesión simulada.
 - La sesión es una cookie `demo_sesion=1` en localhost. Mientras exista, `mock/sesion.mjs` contesta lo mínimo que pide el portal: identidad, perfil de la empresa de demostración (Comercial Demo, C.A., J-50123456-7), catálogos y tasa BCV (la tabla del prototipo). Libros, facturas, despachos, firma y certificado ya tenían sus mocks. Lo demás responde 404 «no disponible en la sesión simulada» (p. ej. el buscador de clientes por RIF).
 - Con cualquier usuario y clave. Nada llega al backend ni tiene validez fiscal. Cerrar sesión borra la cookie.
-- Sin `--demo` el servidor sigue siendo un proxy puro del backend: no hay ingreso simulado.
+- Desde el 22/12 el ingreso simulado es el comportamiento por defecto (local y Vercel); `--backend` recupera el ingreso real.
 
 ### Ajustes de la reunión del 16/12/2026 (orden y guía piden los mismos datos)
 
