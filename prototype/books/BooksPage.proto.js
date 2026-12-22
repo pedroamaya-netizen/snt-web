@@ -627,7 +627,7 @@ function BkPager({ total, page, pageSize, onPage, onSize }) {
     bkEl(u, {}, `Mostrando ${a.toLocaleString(`es-VE`)}–${b.toLocaleString(`es-VE`)} de ${total.toLocaleString(`es-VE`)} documentos`),
     bkEl(u, { sx: { display: `flex`, alignItems: `center`, gap: 1 } },
       bkEl(m, { select: !0, size: `small`, label: `Filas`, value: pageSize, sx: { width: 92 }, onChange: ev => onSize(Number(ev.target.value)) },
-        ...[50, 100].map(x => bkEl(v, { key: x, value: x }, x))),
+        ...[20, 50, 100].map(x => bkEl(v, { key: x, value: x }, x))),
       bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, disabled: page <= 1, onClick: () => onPage(1), 'aria-label': `Primera página` }, `«`),
       bkEl(n, { variant: `outlined`, color: `secondary`, size: `small`, disabled: page <= 1, onClick: () => onPage(page - 1) }, `Anterior`),
       bkEl(u, { component: `span`, sx: { px: 1, whiteSpace: `nowrap`, color: s[900], fontWeight: 600 } }, `Página ${page} de ${pages}`),
