@@ -1,4 +1,4 @@
-TRABAJO DEL 14/12/2026 AL 18/12/2026 - snt-design-local
+TRABAJO DEL 14/12/2026 AL 22/12/2026 - snt-design-local
 ==========================================
 Espejo local del portal del SENIAT (version de desarrollo) con prototipos encima.
 Idioma de trabajo: espanol. Cifras y criterios legales: ver las advertencias al final.
@@ -226,6 +226,18 @@ ARCHIVOS NUEVOS O CAMBIADOS HOY
   Catalogo con precio: campos Precio y Moneda (USD, EUR o Bs.), columna Precio, y al elegir el producto en la factura el item sale en Bs. (divisa a tasa BCV del dia). Se guarda en el navegador (snt.catalog.precios.v1) porque el backend aun no tiene precio. Servidor --sin-backend con catalogo de ejemplo (mock/catalog.mjs).
   Guia/orden: Vehiculo en 3 lineas (Vehiculo / Marca-Modelo / Placa-Nro. de transporte) y Conductor en 3 lineas (Nombre / Identificacion-Tipo de licencia / Nro. de contacto), en pantalla y PDF.
   Sin verificar: el rellenado del precio dentro de la factura en pantalla (solo el calculo), el PDF a ojo. Pendiente: espaciado motivo/leyenda de la guia (Teo: 'dos elementos de posicion', sin detalle), una o dos entradas de menu para despacho.
+
+17. 22/12: LIBROS DE COMPRA Y VENTA (WEB)
+  El ejemplo tambien sale en local cuando el backend real trae el libro vacio.
+  Tabla paginada: 20, 50 o 100 filas (por defecto 50), primera/anterior/siguiente/ultima. Sin scroll infinito.
+  Buscador (documento, control, RIF, razon social, documento afectado, comprobante de retencion) y filtro por tipo (facturas, NC, ND, anuladas, con retencion), con aviso de que solo afectan la pantalla.
+  Exportar Libro Oficial (PDF) y Excel llevan el 100 % del periodo; hay una exportacion de la vista filtrada marcada NO OFICIAL.
+  Barra fija al pie con el resumen del 100 %, etiqueta de periodo cerrado, facturas ANULADAS en 0,00 y comprobante de 14 digitos.
+  Columnas fijas al desplazar: N. Oper., Fecha, RIF y Nombre (no se fijan en pantallas angostas).
+  mock/books.mjs genera unos 300 documentos mezclados por libro.
+  Para verlo: node server.mjs --sin-backend, entrar con demo / demo1234.
+  Sin verificar: el PDF oficial con 309 documentos, la etiqueta de periodo cerrado en pantalla y Vercel. Sin hacer: columna de tasa BCV congelada.
+  Se preparo el prompt para llevar estos cambios al movil (no se aplicaron ahi desde este proyecto).
 
 PENDIENTE (a 16/12/2026, tarde)
   Sin hacer: retenciones (seleccion de varias facturas con casilla "todas", porcentaje desde el RIF del agente, notificacion al receptor), boton para simular el
